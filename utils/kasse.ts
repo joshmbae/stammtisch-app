@@ -53,3 +53,16 @@ export function rechnungOffen(e: KassenEintrag): number {
   }
   return e.beglichen ? 0 : e.betrag;
 }
+
+/**
+ * Was `memberId` an Stammtischrechnungen noch zurückzahlen muss: der eigene
+ * Anteil an jeder Rechnung, die ein anderer bezahlt hat und die man noch
+ * nicht beglichen hat. Altbestand ohne Teilnehmerliste zählt nicht mit (unklar, wer schuldet).
+ */
+export function eigeneRechnungenOffen(eintraege: KassenEintrag[], memberId: string): number {
+  return eintraege.reduce((s, e) => {
+    if (e.typ !== "abendkosten") return s;
+    if (!schuldnerVon(e).includes(memberId) || (e.beglichenIds ?? []).includes(memberId)) return s;
+    return s + anteilProKopf(e);
+  }, 0);
+}

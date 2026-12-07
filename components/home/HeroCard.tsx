@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Image, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from "react-native";
 import { BlurView } from "expo-blur";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,8 +113,9 @@ function Vorher({ hero, now, members, stammtischzeit, meinStatus, onRsvp, rsvpBu
     kachel: ev ? c.eventInner : c.heroBlueInner, ziffer: c.heroBlueSub,
     spur: "rgba(255,255,255,0.2)", fuell: c.mustard,
     ring: ev ? c.event : c.isDark ? c.heroBlue : c.background,
-    dabei: undefined, offen: { bg: c.card, fg: c.textDark },
-    nicht: { bg: "rgba(255,255,255,0.14)", fg: ev ? c.onEvent : c.onHeroBlue }, hell: true,
+    // Nicht gewählt sehen beide Knöpfe gleich aus; erst die eigene Antwort färbt ihren Knopf.
+    dabei: undefined,
+    neutral: { bg: "rgba(255,255,255,0.14)", fg: ev ? c.onEvent : c.onHeroBlue }, hell: true,
   };
   const start = terminStart(t, stammtischzeit) ?? (() => { const d = new Date(`${t.datum}T00:00:00`); d.setHours(19, 0, 0, 0); return d; })();
   const zugesagt = members.filter((m) => t.anwesenheit?.includes(m.id));
@@ -153,7 +154,7 @@ function Vorher({ hero, now, members, stammtischzeit, meinStatus, onRsvp, rsvpBu
           label="Bin dabei"
           icon={dabei ? "checkmark" : undefined}
           variant="primary"
-          colors={dabei ? p.dabei : p.offen}
+          colors={dabei ? p.dabei : p.neutral}
           haptic="erfolg"
           loading={rsvpBusy}
           onPress={() => onRsvp(dabei ? null : "ja")}
@@ -163,7 +164,7 @@ function Vorher({ hero, now, members, stammtischzeit, meinStatus, onRsvp, rsvpBu
         <Button
           label="Kann nicht"
           icon={abgesagt ? "close" : undefined}
-          colors={abgesagt ? { bg: c.coral, fg: c.onCoral } : p.nicht}
+          colors={abgesagt ? { bg: c.coral, fg: c.onCoral } : p.neutral}
           onPress={() => onRsvp(abgesagt ? null : "nein")}
           disabled={rsvpBusy}
           style={{ flex: 1 }}
@@ -186,6 +187,9 @@ function Live({ hero, now, members, stats, stammtischzeit, spielTypen, spielName
   const styles = useThemedStyles(makeStyles);
   const flaeche = useHeroFlaeche("live");
   const mitStrafen = useStrafenAktiv();
+  // Auf schmalen Handys weniger Gesichter neben dem Timer, damit die Zahl groß und einzeilig bleibt.
+  const { width } = useWindowDimensions();
+  const maxAmTisch = width < 400 ? 3 : 5;
   if (hero.phase !== "live") return null;
   const t = hero.termin;
   const start = terminStart(t, stammtischzeit) ?? now;
@@ -254,13 +258,13 @@ function Live({ hero, now, members, stats, stammtischzeit, spielTypen, spielName
       </View>
 
       <View style={[styles.row, { alignItems: "flex-end" }]}>
-        <View style={{ flexShrink: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <LiveTimer start={start} now={now} style={[styles.liveTimer, { color: c.onLive }, schatten]} />
           <Text style={[styles.small, { color: leise }, schatten]} numberOfLines={1}>{`seit ${zeitText(start)} · ${amTisch.length} am Tisch`}</Text>
         </View>
         {amTisch.length > 0 ? (
           <View style={{ paddingBottom: 4 }}>
-            <AvatarStack size={30} max={5} ringColor={foto ? "#141210" : c.live} members={amTisch.map((m) => ({ id: m.id, name: displayName(m), color: m.avatarColor, photoUri: m.photoUri }))} />
+            <AvatarStack size={30} max={maxAmTisch} ringColor={foto ? "#141210" : c.live} members={amTisch.map((m) => ({ id: m.id, name: displayName(m), color: m.avatarColor, photoUri: m.photoUri }))} />
           </View>
         ) : null}
       </View>

@@ -37,7 +37,7 @@ import { useAppGeoeffnet } from "../../utils/appGeoeffnet";
 import { neuigkeitenGesehen } from "../../utils/neuigkeiten";
 import { introBereit, introNachher, introZiel, introZielVerwerfen } from "../../utils/intro";
 import { hauptEreignis } from "../../utils/spiel";
-import { monatsSalden, saldo } from "../../utils/kasse";
+import { eigeneRechnungenOffen, monatsSalden, saldo } from "../../utils/kasse";
 import { FONT, TYPE, ThemeColors } from "../../constants/design";
 import { useThemedStyles } from "../../contexts/ThemeContext";
 import StammtischLogo from "../../components/StammtischLogo";
@@ -206,7 +206,7 @@ export default function HomeScreen() {
     }
   }
 
-  const bilanz = activeMember ? bilanzFuer(activeMember, daten, rangl, jahr) : null;
+  const bilanz = activeMember ? bilanzFuer(activeMember, daten, rangl, jahr, kasse) : null;
   const geburtstag = naechsterGeburtstag(members, now);
   const ungelesen = istUngelesen(aktivitaet[0]?.createdAt, feedGesehen);
 
@@ -258,7 +258,12 @@ export default function HomeScreen() {
           {bilanz ? <BilanzRow
             werte={bilanz}
             onPress={() => router.push(`/member/${activeMember!.id}`)}
-            onOffen={() => router.push(`/kasse?tab=strafen&memberId=${activeMember!.id}`)}
+            onOffen={() => {
+              // Nur Strafen offen: die eigene Strafenliste; nur Rechnungen: die Rechnungen; beides: die offenen Posten.
+              const strafen = mitStrafen && bilanz.offen > 0;
+              if (bilanz.rechnungOffen > 0) router.push(`/kasse?tab=${strafen ? "uebersicht" : "rechnungen"}`);
+              else router.push(`/kasse?tab=strafen&memberId=${activeMember!.id}`);
+            }}
             mitStrafen={mitStrafen}
           /> : null}
 
@@ -293,15 +298,16 @@ export default function HomeScreen() {
 }
 
 /**
- * Eigene Werte im laufenden Jahr; offene Strafen zählen über alle Jahre (ein
- * Kontostand). Platzierungen: nur Ranglisten, in denen man vorkommt, beste
+ * Eigene Werte im laufenden Jahr; offene Strafen und Rechnungsanteile zählen
+ * über alle Jahre (ein Kontostand). Platzierungen: nur Ranglisten, in denen man vorkommt, beste
  * zuerst, bei Gleichstand in der Reihenfolge der Tabelle.
  */
 function bilanzFuer(
   me: MemberProfile,
   daten: StatsDaten,
   rangl: ReturnType<typeof computeRanglisten>,
-  jahr: string
+  jahr: string,
+  kasse: KassenEintrag[]
 ): BilanzWerte {
   const termineImJahr: StammtischTermin[] = daten.termine.filter((t) => t.datum.startsWith(jahr));
   const q = anwesenheitsQuote(termineImJahr, me.id, me.mitgliedSeit);
@@ -317,6 +323,7 @@ function bilanzFuer(
     dabei: q.count,
     abende: q.total,
     offen: sLogs.reduce((s, l) => s + l.betrag, 0),
+    rechnungOffen: eigeneRechnungenOffen(kasse, me.id),
     platzierungen,
   };
 }

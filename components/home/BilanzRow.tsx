@@ -22,7 +22,10 @@ export interface BilanzWerte {
   quote: number | null;
   dabei: number;
   abende: number;
+  /** Offene Strafen. */
   offen: number;
+  /** Offener eigener Anteil an Stammtischrechnungen, die ein anderer bezahlt hat. */
+  rechnungOffen: number;
   /** Eigene Plätze in den Ranglisten des Jahres, beste zuerst. */
   platzierungen: Platzierung[];
 }
@@ -31,15 +34,15 @@ const SYMBOL_GROESSE = 28;
 
 /**
  * Jahresbilanz in drei gleich gewichteten Spalten: Anwesenheit (Ring),
- * offene Strafen und die eigenen Platzierungen, die reihum wechseln (beste
- * zuerst). Bewusst flach gehalten.
+ * was man noch offen hat (Strafen plus eigener Anteil an Rechnungen) und die
+ * eigenen Platzierungen, die reihum wechseln (beste zuerst). Bewusst flach gehalten.
  */
 export function BilanzRow({ werte, onPress, onOffen, mitStrafen = true }: {
   werte: BilanzWerte;
   onPress: () => void;
-  /** „offen“ antippen: zur eigenen, gefilterten Strafenliste. */
+  /** „offen“ antippen: zu den eigenen offenen Posten. */
   onOffen?: () => void;
-  /** Ohne Strafen (Einstellungen) entfällt die Spalte „offen“. */
+  /** Ohne Strafen (Einstellungen) zählt in „offen“ nur der Rechnungsanteil; ist der auch null, entfällt die Spalte. */
   mitStrafen?: boolean;
 }) {
   const c = useColors();
@@ -56,11 +59,20 @@ export function BilanzRow({ werte, onPress, onOffen, mitStrafen = true }: {
   }, [fokus, reduce, anzahl]);
 
   const platz = anzahl ? werte.platzierungen[index % anzahl] : null;
-  const offenText = formatBetrag(werte.offen);
+  const strafen = mitStrafen ? werte.offen : 0;
+  const rechnung = werte.rechnungOffen;
+  const offen = strafen + rechnung;
+  const offenText = formatBetrag(offen);
+  const mitOffen = mitStrafen || rechnung > 0;
+  // Woraus sich „offen“ zusammensetzt: das Symbol zeigt den Hauptteil, die Zeile darunter den Rest.
+  const offenLabel = rechnung > 0 && strafen > 0 ? "inkl. Rechnung" : rechnung > 0 ? "Anteil offen" : "offen";
+  const offenA11y = rechnung > 0 && strafen > 0
+    ? `${offenText} offen: ${formatBetrag(strafen)} Strafen und ${formatBetrag(rechnung)} Anteil an Rechnungen`
+    : rechnung > 0 ? `${offenText} Anteil an Rechnungen offen` : `${offenText} offen`;
   const label = [
     `Deine Bilanz ${werte.jahr}`,
     werte.abende ? `${werte.dabei} von ${werte.abende} Abenden dabei, ${werte.quote ?? 0} Prozent` : "noch kein Abend",
-    mitStrafen ? `${offenText} offen` : null,
+    mitOffen ? offenA11y : null,
     ...werte.platzierungen.map((p) => `${p.kurz}: Platz ${p.platz}`),
   ].filter(Boolean).join(", ");
 
@@ -75,7 +87,7 @@ export function BilanzRow({ werte, onPress, onOffen, mitStrafen = true }: {
           <Text style={[styles.label, { marginTop: 4 }]} numberOfLines={1}>{werte.abende ? "dabei" : "noch kein Abend"}</Text>
         </View>
 
-        {mitStrafen ? <>
+        {mitOffen ? <>
         <View style={styles.trenner} />
 
         <PressableScale
@@ -84,11 +96,11 @@ export function BilanzRow({ werte, onPress, onOffen, mitStrafen = true }: {
           scaleTo={0.96}
           style={styles.spalte}
           accessibilityRole="button"
-          accessibilityLabel={`${offenText} offen. Zu deinen Strafen`}
+          accessibilityLabel={`${offenA11y}. Anzeigen`}
         >
-          <IconSquircle emoji={SYMBOL.strafe} ton={werte.offen > 0 ? "coral" : "green"} size={SYMBOL_GROESSE} />
-          <Text style={[styles.wert, { color: werte.offen > 0 ? c.coralText : c.success }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{offenText}</Text>
-          <Text style={styles.label} numberOfLines={1}>offen</Text>
+          <IconSquircle emoji={strafen === 0 && rechnung > 0 ? SYMBOL.rechnung : SYMBOL.strafe} ton={offen > 0 ? "coral" : "green"} size={SYMBOL_GROESSE} />
+          <Text style={[styles.wert, { color: offen > 0 ? c.coralText : c.success }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{offenText}</Text>
+          <Text style={styles.label} numberOfLines={1}>{offenLabel}</Text>
         </PressableScale>
         </> : null}
 

@@ -33,12 +33,15 @@ export function PulseDot({ color, size = 9 }: { color: string; size?: number }) 
 
 const zwei = (n: number) => String(n).padStart(2, "0");
 
-/** h:mm:ss seit `start`. `now` kommt aus useNow(), damit nur ein Takt pro Screen läuft. */
+/**
+ * h:mm:ss seit `start`. `now` kommt aus useNow(), damit nur ein Takt pro Screen läuft.
+ * Immer einzeilig: Wird es eng (kleines Handy, große Schrift), wird die Zahl kleiner statt umzubrechen.
+ */
 export function LiveTimer({ start, now, style }: { start: Date; now: Date; style?: StyleProp<TextStyle> }) {
   const sek = Math.max(0, Math.floor((now.getTime() - start.getTime()) / 1000));
   const text = `${Math.floor(sek / 3600)}:${zwei(Math.floor(sek / 60) % 60)}:${zwei(sek % 60)}`;
   return (
-    <Text style={[{ fontFamily: FONT.w700, fontVariant: ["tabular-nums"] }, style]} accessibilityRole="timer" accessibilityLabel={`läuft seit ${text}`} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+    <Text style={[{ fontFamily: FONT.w700, fontVariant: ["tabular-nums"] }, style]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="timer" accessibilityLabel={`läuft seit ${text}`} maxFontSizeMultiplier={MAX_FONT_SCALE}>
       {text}
     </Text>
   );
