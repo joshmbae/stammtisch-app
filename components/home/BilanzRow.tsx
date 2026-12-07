@@ -64,8 +64,7 @@ export function BilanzRow({ werte, onPress, onOffen, mitStrafen = true }: {
   const offen = strafen + rechnung;
   const offenText = formatBetrag(offen);
   const mitOffen = mitStrafen || rechnung > 0;
-  // Woraus sich „offen“ zusammensetzt: das Symbol zeigt den Hauptteil, die Zeile darunter den Rest.
-  const offenLabel = rechnung > 0 && strafen > 0 ? "inkl. Rechnung" : rechnung > 0 ? "Anteil offen" : "offen";
+  // Eine Summe für alles, was man noch zahlen muss; nur der Screenreader nennt die Teile.
   const offenA11y = rechnung > 0 && strafen > 0
     ? `${offenText} offen: ${formatBetrag(strafen)} Strafen und ${formatBetrag(rechnung)} Anteil an Rechnungen`
     : rechnung > 0 ? `${offenText} Anteil an Rechnungen offen` : `${offenText} offen`;
@@ -98,9 +97,9 @@ export function BilanzRow({ werte, onPress, onOffen, mitStrafen = true }: {
           accessibilityRole="button"
           accessibilityLabel={`${offenA11y}. Anzeigen`}
         >
-          <IconSquircle emoji={strafen === 0 && rechnung > 0 ? SYMBOL.rechnung : SYMBOL.strafe} ton={offen > 0 ? "coral" : "green"} size={SYMBOL_GROESSE} />
+          <IconSquircle emoji={SYMBOL.kasse} ton={offen > 0 ? "coral" : "green"} size={SYMBOL_GROESSE} />
           <Text style={[styles.wert, { color: offen > 0 ? c.coralText : c.success }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{offenText}</Text>
-          <Text style={styles.label} numberOfLines={1}>{offenLabel}</Text>
+          <Text style={styles.label} numberOfLines={1}>offen</Text>
         </PressableScale>
         </> : null}
 
