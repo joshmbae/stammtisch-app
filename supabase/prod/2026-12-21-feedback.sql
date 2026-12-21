@@ -1,6 +1,6 @@
 -- Feedback aus der App: Prod-Migration (Schema public).
 -- Erzeugt aus supabase/migrations/2026-12-21-feedback.sql (dev durch public ersetzt).
--- Ausführen VOR dem Release der App-Version mit Feedback. Nur ergänzend
+-- Ausgeführt am 21.12.2026, vor dem Release der App-Version mit Feedback. Nur ergänzend
 -- (neue Tabelle, neue Funktion) – ältere App-Versionen laufen weiter.
 
 begin;
@@ -15,6 +15,8 @@ create table if not exists public.feedback (
   -- Nur mit Zustimmung gesetzt.
   stammtisch_id uuid references public.stammtische (id) on delete set null,
   member_id text references public.members (id) on delete set null,
+  -- Freiwillig, nur für eine Antwort.
+  email text check (length(email) <= 254),
   -- Bearbeitung: neu → eingeplant → erledigt (oder verworfen).
   status text not null default 'neu' check (status in ('neu', 'eingeplant', 'erledigt', 'verworfen'))
 );
@@ -30,7 +32,8 @@ create or replace function public.rpc_feedback_senden(
   p_text text,
   p_app_version text default null,
   p_plattform text default null,
-  p_member_id text default null
+  p_member_id text default null,
+  p_email text default null
 )
 returns void
 language plpgsql
@@ -39,6 +42,7 @@ set search_path = ''
 as $$
 declare
   v_text text := trim(coalesce(p_text, ''));
+  v_email text := nullif(trim(coalesce(p_email, '')), '');
   v_stammtisch_id uuid;
 begin
   if auth.uid() is null then
@@ -47,6 +51,9 @@ begin
   if length(v_text) = 0 or length(v_text) > 2000 then
     raise exception 'ungültiger Text';
   end if;
+  if v_email is not null and (length(v_email) > 254 or v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$') then
+    raise exception 'ungültige E-Mail-Adresse';
+  end if;
   perform public.fehlversuche_pruefen('feedback', 'feedback', 10, 1000000);
   if p_member_id is not null then
     select stammtisch_id into v_stammtisch_id from public.members where id = p_member_id;
@@ -54,12 +61,12 @@ begin
       raise exception 'kein Zugriff auf dieses Mitglied';
     end if;
   end if;
-  insert into public.feedback (art, text, app_version, plattform, stammtisch_id, member_id)
-  values (p_art, v_text, left(p_app_version, 20), left(p_plattform, 40), v_stammtisch_id, p_member_id);
+  insert into public.feedback (art, text, app_version, plattform, stammtisch_id, member_id, email)
+  values (p_art, v_text, left(p_app_version, 20), left(p_plattform, 40), v_stammtisch_id, p_member_id, v_email);
   insert into public.fehlversuche (art, ziel, auth_user_id) values ('feedback', 'feedback', auth.uid());
 end;
 $$;
-revoke all on function public.rpc_feedback_senden(text, text, text, text, text) from public, anon;
-grant execute on function public.rpc_feedback_senden(text, text, text, text, text) to authenticated;
+revoke all on function public.rpc_feedback_senden(text, text, text, text, text, text) from public, anon;
+grant execute on function public.rpc_feedback_senden(text, text, text, text, text, text) to authenticated;
 
 commit;

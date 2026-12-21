@@ -145,14 +145,18 @@ Alle erfassten Daten: **mit der Identität verknüpft = Ja**, **Tracking = Nein*
 | Apple-Kategorie → Datentyp | Quelle in der App |
 |---|---|
 | Kontaktinfo → Name | Mitgliedsname, Spitzname |
+| Kontaktinfo → E-Mail-Adresse | **neu ab 1.11:** freiwillig unter „Feedback geben“, nur für eine Antwort |
 | Nutzerinhalte → Fotos oder Videos | Profilbild, Foto zum Termin, Stammtisch-Logo |
 | Nutzerinhalte → Sonstige Nutzerinhalte | Notizen, Absagegründe, Strafen- und Kassen-Einträge, Protokolle, Satzung |
+| Nutzerinhalte → Kundensupport | **neu ab 1.11:** Text aus „Feedback geben“ |
 | Kennungen → Benutzer-ID | anonyme Anmelde-Kennung (Supabase), Zugriff auf Stammtische |
 | Kennungen → Geräte-ID | Push-Token (Expo Push Service) |
 | Sonstige Daten → Sonstige Datentypen | Geburtsdatum, Beruf, Lieblingsgetränk (freiwillige Profilfelder) |
 | Finanzinformationen → Sonstige Finanzinfos | Optional: Beträge in Kasse/Strafen sind interne Buchführung, keine Zahlungsdaten. Konservativ angeben ist unkritisch |
 
-**Nicht erfasst:** E-Mail, Telefon, Standort, Kontakte, Browserverlauf, Nutzungsdaten/Analytics, Diagnosedaten, Zahlungsdaten.
+**Vor dem Release von 1.11** diese beiden Datentypen in App Store Connect ergänzen und in der Play Console unter „Datensicherheit“ entsprechend angeben (E-Mail-Adresse, optional; Nachricht an den Entwickler, optional).
+
+**Nicht erfasst:** Telefon, Standort, Kontakte, Browserverlauf, Nutzungsdaten/Analytics, Diagnosedaten, Zahlungsdaten.
 
 ## 5. Screenshots — für 1.9.0 die Live-Bilder erneuern
 

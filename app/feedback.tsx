@@ -7,7 +7,7 @@ import { useThemedStyles } from "../contexts/ThemeContext";
 import { useSession } from "../contexts/SessionContext";
 import { showAlert } from "../utils/alert";
 import { displayName } from "../utils/format";
-import { FEEDBACK_MAX, FeedbackArt, feedbackSenden } from "../utils/feedback";
+import { FEEDBACK_MAX, FeedbackArt, feedbackSenden, istEmail } from "../utils/feedback";
 import { Button, Emoji, Field, ListGroup, Screen, ScreenHeader, SegmentedTabs, ToggleRow, haptik } from "../components/ui";
 
 const ARTEN: { key: FeedbackArt; label: string; frage: string; platzhalter: string }[] = [
@@ -16,12 +16,14 @@ const ARTEN: { key: FeedbackArt; label: string; frage: string; platzhalter: stri
   { key: "sonstiges", label: "Sonstiges", frage: "Was willst du loswerden?", platzhalter: "Lob, Kritik, Fragen …" },
 ];
 
-/** Feedback an den Entwickler: Art wählen, schreiben, senden. Ohne Namen, außer man schaltet ihn ein. */
+/** Feedback an den Entwickler: Art wählen, schreiben, senden. Name und E-Mail (für eine Antwort) sind freiwillig. */
 export default function FeedbackScreen() {
   const styles = useThemedStyles(makeStyles);
   const { activeMember } = useSession();
   const [art, setArt] = useState<FeedbackArt>("idee");
   const [text, setText] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailFehler, setEmailFehler] = useState(false);
   const [mitName, setMitName] = useState(false);
   const [busy, setBusy] = useState(false);
   const [gesendet, setGesendet] = useState(false);
@@ -31,9 +33,13 @@ export default function FeedbackScreen() {
 
   async function senden() {
     if (busy || !text.trim()) return;
+    if (email.trim() && !istEmail(email)) {
+      setEmailFehler(true);
+      return;
+    }
     setBusy(true);
     try {
-      await feedbackSenden(art, text, mitName ? activeMember?.id : undefined);
+      await feedbackSenden(art, text, { memberId: mitName ? activeMember?.id : undefined, email });
       haptik("erfolg");
       setText("");
       setGesendet(true);
@@ -71,6 +77,23 @@ export default function FeedbackScreen() {
           autoFocus
           maxLength={FEEDBACK_MAX}
           style={styles.feld}
+        />
+        <Field
+          label="E-Mail für eine Antwort (optional)"
+          value={email}
+          onChangeText={(t) => { setEmail(t); setEmailFehler(false); }}
+          onBlur={() => setEmailFehler(!!email.trim() && !istEmail(email))}
+          placeholder="name@beispiel.de"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          maxLength={254}
+          error={emailFehler}
+          hint={emailFehler
+            ? "Das sieht nicht nach einer E-Mail-Adresse aus."
+            : "Nur eintragen, wenn du eine Antwort möchtest und einverstanden bist, dass deine Adresse mit dem Feedback gespeichert wird. Nur der Entwickler sieht sie."}
         />
         {activeMember ? (
           <ListGroup>

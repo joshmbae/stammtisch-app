@@ -2,7 +2,8 @@
 --
 -- Datensparsam: Gespeichert werden Art, Text, App-Version und Plattform. Wer
 -- es geschrieben hat (Profil und Stammtisch), kommt nur dazu, wenn man es in
--- der App ausdrücklich einschaltet – für Rückfragen. Wird das Profil oder der
+-- der App ausdrücklich einschaltet – für Rückfragen. Eine E-Mail-Adresse nur,
+-- wenn man sie für eine Antwort selbst einträgt. Wird das Profil oder der
 -- Stammtisch gelöscht, verschwindet auch der Verweis.
 --
 -- Sicherheit: Die Tabelle hat RLS ohne Policy, ist aus der App also weder
@@ -26,6 +27,8 @@ create table if not exists dev.feedback (
   -- Nur mit Zustimmung gesetzt.
   stammtisch_id uuid references dev.stammtische (id) on delete set null,
   member_id text references dev.members (id) on delete set null,
+  -- Freiwillig, nur für eine Antwort.
+  email text check (length(email) <= 254),
   -- Bearbeitung: neu → eingeplant → erledigt (oder verworfen).
   status text not null default 'neu' check (status in ('neu', 'eingeplant', 'erledigt', 'verworfen'))
 );
@@ -41,7 +44,8 @@ create or replace function dev.rpc_feedback_senden(
   p_text text,
   p_app_version text default null,
   p_plattform text default null,
-  p_member_id text default null
+  p_member_id text default null,
+  p_email text default null
 )
 returns void
 language plpgsql
@@ -50,6 +54,7 @@ set search_path = ''
 as $$
 declare
   v_text text := trim(coalesce(p_text, ''));
+  v_email text := nullif(trim(coalesce(p_email, '')), '');
   v_stammtisch_id uuid;
 begin
   if auth.uid() is null then
@@ -58,6 +63,9 @@ begin
   if length(v_text) = 0 or length(v_text) > 2000 then
     raise exception 'ungültiger Text';
   end if;
+  if v_email is not null and (length(v_email) > 254 or v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$') then
+    raise exception 'ungültige E-Mail-Adresse';
+  end if;
   perform dev.fehlversuche_pruefen('feedback', 'feedback', 10, 1000000);
   if p_member_id is not null then
     select stammtisch_id into v_stammtisch_id from dev.members where id = p_member_id;
@@ -65,10 +73,10 @@ begin
       raise exception 'kein Zugriff auf dieses Mitglied';
     end if;
   end if;
-  insert into dev.feedback (art, text, app_version, plattform, stammtisch_id, member_id)
-  values (p_art, v_text, left(p_app_version, 20), left(p_plattform, 40), v_stammtisch_id, p_member_id);
+  insert into dev.feedback (art, text, app_version, plattform, stammtisch_id, member_id, email)
+  values (p_art, v_text, left(p_app_version, 20), left(p_plattform, 40), v_stammtisch_id, p_member_id, v_email);
   insert into dev.fehlversuche (art, ziel, auth_user_id) values ('feedback', 'feedback', auth.uid());
 end;
 $$;
-revoke all on function dev.rpc_feedback_senden(text, text, text, text, text) from public, anon;
-grant execute on function dev.rpc_feedback_senden(text, text, text, text, text) to authenticated;
+revoke all on function dev.rpc_feedback_senden(text, text, text, text, text, text) from public, anon;
+grant execute on function dev.rpc_feedback_senden(text, text, text, text, text, text) to authenticated;
