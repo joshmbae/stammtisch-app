@@ -1,0 +1,27 @@
+🍻 *DeinStammtisch 1.11 ist da!*
+
+💬 *Neu: Feedback geben*
+Idee, Wunsch oder Fehler gefunden? Auf Home dein Profilbild antippen → „Feedback geben“ → schreiben, senden, fertig. Dein Name geht nur mit, wenn du das willst. Möchtest du eine Antwort, trag deine E-Mail-Adresse ein.
+
+🧾 *Alles Offene in einer Summe*
+Deine Bilanz auf Home zählt jetzt offene Strafen und deinen offenen Anteil an Rechnungen zusammen.
+
+🙋 *Zugesagt oder nicht?*
+Solange du nicht geantwortet hast, sehen „Bin dabei“ und „Kann nicht“ gleich aus. Farbe bekommt erst deine Antwort.
+
+🔧 *Viele Fehler behoben*
+- Kasse: keine doppelten Buchungen mehr, Rechnungsanteile gehen nicht mehr verloren
+- Legen zwei gleichzeitig ein Profil an, bleiben beide erhalten
+- Termin verlegen: Das Ende wandert mit
+- Monatliche Termine am 31. landen am richtigen Tag
+- Stammtisch löschen klappt auch nach dem Umbenennen
+- Live-Timer bricht auf kleinen Handys nicht mehr um
+- Deutsche Monatsnamen in der Datumsauswahl (iPhone)
+- Ohne Netz: klare Hinweise, Agenda und Protokoll bleiben lesbar
+
+Einfach im App Store bzw. Play Store updaten. Prost! 🍺
+
+---
+App Store / Play Store („Neuigkeiten in dieser Version“, max. 500 Zeichen):
+
+Neu: Feedback geben – Ideen und Fehler direkt aus der App schicken, auf Wunsch mit Antwort per E-Mail. Deine Bilanz auf Home zählt offene Strafen und Rechnungsanteile zusammen. Zusage-Knöpfe zeigen klar, ob du schon geantwortet hast. Viele Fehler behoben: keine doppelten Buchungen in der Kasse, Termine verlegen und Monatsserien stimmen, der Live-Timer passt auf kleine Handys, klare Hinweise ohne Netz.

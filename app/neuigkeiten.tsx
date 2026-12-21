@@ -11,13 +11,10 @@ import StammtischLogo from "../components/StammtischLogo";
 import { Button, Card, IconSquircle, Ton } from "../components/ui";
 
 const NEU: { emoji: string; ton: Ton; titel: string; text: string }[] = [
-  { emoji: SYMBOL.termin, ton: "blue", titel: "Termine zum Wischen", text: "Oben auf Home: der nächste Termin, links die vergangenen, rechts die kommenden. Veranstaltungen in Preußischblau." },
-  { emoji: SYMBOL.strichliste, ton: "blue", titel: "Neu: die Strichliste", text: "Bier, Kurze, Runden – am Abend pro Person mitzählen, mit eigener Rangliste. Einrichten in den Einstellungen." },
-  { emoji: SYMBOL.einladung, ton: "green", titel: "Einladungscode", text: "Passwort vergessen? Mit dem Code aus den Einstellungen kommt jede:r wieder rein. Einladungen per WhatsApp enthalten ihn gleich." },
-  { emoji: SYMBOL.einnahme, ton: "green", titel: "Rechnung per PayPal", text: "Deinen Anteil an einer Rechnung zahlst du direkt per PayPal – an den, der bezahlt hat. Den eigenen Link trägst du im Profil ein." },
-  { emoji: SYMBOL.erinnern, ton: "mustard", titel: "Erinnern per Mitteilung", text: "Erinnern geht als Mitteilung aufs Handy. Wer keine bekommt, dem schickst du eine Nachricht." },
-  { emoji: SYMBOL.ohneStrafen, ton: "neutral", titel: "Strafen sind optional", text: "Keine Strafen in eurer Runde? In den Einstellungen ausschalten – dann verschwinden sie überall." },
-  { emoji: SYMBOL.zusage, ton: "coral", titel: "Besser ankommen", text: "Neue in der Runde legen sich mit „Ich bin neu“ an und bekommen eine kurze Liste für den Start." },
+  { emoji: SYMBOL.feedback, ton: "blue", titel: "Neu: Feedback geben", text: "Idee oder Fehler? Auf Home dein Profilbild antippen, schreiben, senden. Name und E-Mail nur, wenn du willst." },
+  { emoji: SYMBOL.rechnung, ton: "mustard", titel: "Alles Offene in einer Summe", text: "Deine Bilanz auf Home zählt offene Strafen und deinen Anteil an Rechnungen zusammen." },
+  { emoji: SYMBOL.zusage, ton: "green", titel: "Zugesagt oder nicht?", text: "„Bin dabei“ und „Kann nicht“ sehen gleich aus, bis du geantwortet hast." },
+  { emoji: SYMBOL.neu, ton: "coral", titel: "Viele Fehler behoben", text: "Keine doppelten Buchungen in der Kasse, Termine verlegen klappt sauber, klare Hinweise ohne Netz." },
 ];
 
 /**
@@ -46,8 +43,8 @@ export default function NeuigkeitenScreen() {
               <Text style={[styles.badgeText, { color: c.onMustard }]}>NEU</Text>
             </View>
           </View>
-          <Text style={styles.titel} accessibilityRole="header">Neu in 1.10</Text>
-          <Text style={styles.text}>Der Abend geht noch schneller von der Hand. Das Wichtigste auf einen Blick:</Text>
+          <Text style={styles.titel} accessibilityRole="header">Neu in 1.11</Text>
+          <Text style={styles.text}>Sag uns, was dir fehlt – und vieles läuft jetzt zuverlässiger:</Text>
         </Animated.View>
 
         <Card style={styles.liste}>

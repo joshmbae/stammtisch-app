@@ -1,4 +1,4 @@
-# App Store Connect — Einreichung DeinStammtisch v1.10.0
+# App Store Connect — Einreichung DeinStammtisch v1.11.0
 
 Alles, was in App Store Connect einzutragen ist, in der Reihenfolge der Oberfläche.
 Zeichenlimits sind geprüft. Die App-ID `6789122309` (ascAppId in `eas.json`) existiert bereits.
@@ -18,12 +18,9 @@ Zeichenlimits sind geprüft. Die App-ID `6789122309` (ascAppId in `eas.json`) ex
 3. **AVV mit Supabase:** Gilt automatisch als Teil der Nutzungsbedingungen, nichts zu unterschreiben
    (https://supabase.com/legal/dpa, Vertragspartner Supabase Pte. Ltd., Singapur; SCCs in Schedule 2).
    Eine Kopie mit Datum für die eigenen Unterlagen speichern (z. B. als PDF).
-4. **Prod-Datenbank – VOR dem Einreichen:** 1.10.0 braucht drei neue Migrationen
-   in `public`. Alle in einem Skript: `supabase/prod/2026-11-20-release-1.10.0.sql`
-   (PayPal-Link im Profil, Strichliste, Einladungscode). Alle nur ergänzend, ältere
-   App-Versionen laufen weiter. Danach mit den Prüfabfragen am Ende des Skripts
-   kontrollieren. Die Sicherheits-Migration `2026-11-19-offene-policies-entfernen.sql`
-   ist am 19.11.2026 schon in `public` gelaufen.
+4. **Prod-Datenbank:** erledigt. `supabase/prod/2026-12-21-feedback.sql` (Feedback-Tabelle
+   und Sende-Funktion) ist am 21.12.2026 in `public` gelaufen; der Abgleich mit `dev`
+   zeigt nichts Fehlendes, das die App braucht.
    `supabase/seed/demo-mehr-daten.sql` ist nur für dev – **nicht** gegen `public` ausführen.
 5. **Build hochladen:**
    ```bash
@@ -32,9 +29,9 @@ Zeichenlimits sind geprüft. Die App-ID `6789122309` (ascAppId in `eas.json`) ex
    ```
    Processing dauert 15–60 Minuten; erst dann ist der Build in der Version auswählbar.
 
-## 1. Version 1.10.0 — Seite „Distribution → iOS-App → 1.10.0“
+## 1. Version 1.11.0 — Seite „Distribution → iOS-App → 1.11.0“
 
-„Neuigkeiten in dieser Version“: Text unten in `docs/release-notes-1.10.0.txt` (371 Zeichen).
+„Neuigkeiten in dieser Version“: Text unten in `docs/release-notes-1.11.0.txt` (404 Zeichen).
 
 ### Promotional Text (max. 170 Zeichen, jederzeit ohne Review änderbar)
 ```
@@ -105,7 +102,7 @@ Leer lassen (optional).
 (Apple ergänzt das ©-Zeichen nicht selbst: Feld ohne „©“ ausfüllen oder „© 2026 Joshua Bär“ eintragen, beides ist üblich.)
 
 ### What's New in This Version
-Text unten in `docs/release-notes-1.10.0.txt` (371 Zeichen), siehe oben.
+Text unten in `docs/release-notes-1.11.0.txt` (404 Zeichen), siehe oben.
 
 ## 2. App-Informationen (links unter „Allgemein“)
 
@@ -198,6 +195,7 @@ Hinweise:
 - Inhalte sind nur für Mitglieder der jeweiligen geschlossenen Gruppe sichtbar (kein öffentlicher Feed, kein Chat).
 - Konto/Daten löschen: Das eigene Profil lässt sich unter Profil → Bearbeiten → Entfernen löschen, der ganze Stammtisch samt aller Daten unter Runde → Einstellungen → Gefahrenzone.
 - Der optionale Zahlungslink (z. B. PayPal-Pool) öffnet nur eine externe Seite, über die sich Freunde untereinander Geld schicken. Die App wickelt keine Zahlungen ab und verkauft nichts.
+- „Feedback geben“ (Home → Profilbild) schickt eine Nachricht an den Entwickler. Name und E-Mail-Adresse sind freiwillig und nur für Rückfragen bzw. eine Antwort.
 - Push-Benachrichtigungen informieren über Termine, Erinnerungen und Einträge. Die Foto-Mediathek wird nur für optionale Bilder (Profil, Termin, Logo) genutzt; Kamera und Mikrofon nutzt die App nicht.
 ```
 
@@ -217,7 +215,7 @@ Hinweise:
 
 ## 8. Build zuordnen & einreichen
 
-1. Version 1.10.0 → „Build“ → „+“ → den hochgeladenen Build auswählen.
+1. Version 1.11.0 → „Build“ → „+“ → den hochgeladenen Build auswählen.
 2. Alle Pflichtfelder prüfen (Screenshots, Beschreibung, Support-URL, Datenschutz, Review-Kontakt).
 3. „Zur Prüfung hinzufügen“ → „Zur Prüfung einreichen“.
 4. Release-Methode: „Manuell veröffentlichen“ empfohlen, dann bestimmt ihr den Zeitpunkt nach Freigabe.
@@ -258,23 +256,11 @@ eingeladen. Quelle: [Expos Anleitung](https://expo.fyi/creating-google-service-a
 7. **Schlüssel hochladen**: beim ersten `eas submit --platform android` fragt die
    CLI nach der JSON-Datei und legt sie bei EAS ab. Danach kann die lokale Datei weg.
 
-## Versionshinweise 1.9.0 für Google Play (max. 500 Zeichen)
+## Versionshinweise für Google Play (max. 500 Zeichen)
 
-Play Console → Release → „Versionshinweise“ → Deutsch (de-DE):
-```
-<de-DE>
-Neu in 1.9:
-• Live-Abend aufgeräumt: Vorher, Live, Danach immer oben, Foto schon am Abend sichtbar
-• Strafen mit zwei Tipps, mit Rückgängig
-• Verspätung schnell eintragen, Agenda auch live
-• Offene Strafen direkt per PayPal zahlen
-• Rückblick mit allen Siegern und Anwesenheit
-• Profil: Bilanz fürs Jahr oder Allzeit
-• Neue Runde gründen mit Checkliste
-• Viele Verbesserungen und Fehlerbehebungen
-</de-DE>
-```
-(ca. 400 Zeichen ohne die Tags; die `<de-DE>`-Tags nur beim Einfügen über „Release-Hinweise für alle Sprachen“, sonst weglassen.)
+Play Console → Release → „Versionshinweise“ → Deutsch (de-DE): derselbe Text wie im App Store,
+unten in `docs/release-notes-1.11.0.txt`. `eas submit` überträgt die Hinweise nicht, sie sind in
+der Console einzutragen.
 
 ## Bei jedem Release
 
