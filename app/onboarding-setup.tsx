@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,6 +39,8 @@ export default function OnboardingSetupScreen() {
   const strichUmschalten = (label: string) =>
     setStriche((s) => (s.includes(label) ? s.filter((x) => x !== label) : [...s, label]));
   const [busy, setBusy] = useState(false);
+  /** Was beim letzten Versuch schon angelegt wurde – „Nochmal“ soll es nicht doppelt anlegen. */
+  const fertig = useRef<{ spiel?: { name: string; id: string }; striche: Set<string> }>({ striche: new Set() });
 
   async function weiter() {
     if (busy) return;
@@ -49,12 +51,16 @@ export default function OnboardingSetupScreen() {
       if (spiel) {
         // Ohne Strafen kein Betrag an den Ereignissen – sonst würde z. B. „Niederlage“ Geld kosten.
         const vorlage = strafen ? spiel : { ...spiel, ereignisTypen: spiel.ereignisTypen.map(({ strafBetrag: _, ...rest }) => rest) };
-        aktivesSpielId = (await instantiateSpielVorlage(vorlage)).id;
+        if (fertig.current.spiel?.name !== spiel.name) {
+          fertig.current.spiel = { name: spiel.name, id: (await instantiateSpielVorlage(vorlage)).id };
+        }
+        aktivesSpielId = fertig.current.spiel.id;
       }
       await saveVerordnung({ ...v, tabStrafenAktiv: strafen, aktivesSpielId });
       // Nacheinander, damit die Reihenfolge der Auswahl erhalten bleibt.
-      for (const vorlage of STRICH_VORLAGEN.filter((x) => striche.includes(x.label))) {
+      for (const vorlage of STRICH_VORLAGEN.filter((x) => striche.includes(x.label) && !fertig.current.striche.has(x.label))) {
         await strichEintragHinzufuegen(vorlage);
+        fertig.current.striche.add(vorlage.label);
       }
       router.replace("/mitglied-waehlen");
     } catch (e: any) {

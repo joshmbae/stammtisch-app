@@ -67,6 +67,8 @@ export async function getLegacySingleStammtischId(): Promise<string | null> {
   return data as string;
 }
 
+const BEITRITT_FEHLER = "Keine Verbindung zum Server. Prüf dein Netz und versuch's nochmal.";
+
 /**
  * Prüft Name + (bereits gehashtes) Passwort serverseitig und trägt bei
  * Erfolg Zugriff für die aktuelle Auth-Session ein. Der Passwort-Hash
@@ -81,7 +83,9 @@ export async function findStammtischByName(
     p_password_hash: passwordHash,
   });
   if (istZuVieleVersuche(error)) throw new Error(ZU_VIELE_VERSUCHE);
-  if (error || !data || data.length === 0) return null;
+  // Fehler (z. B. kein Netz) nicht als „falsches Passwort“ ausgeben.
+  if (error) throw new Error(BEITRITT_FEHLER);
+  if (!data || data.length === 0) return null;
   return { id: data[0].id, name: data[0].name };
 }
 
@@ -91,7 +95,8 @@ export async function findStammtischByName(
 export async function joinPerCode(code: string): Promise<{ id: string; name: string } | null> {
   const { data, error } = await supabase.rpc("rpc_join_per_code", { p_code: code });
   if (istZuVieleVersuche(error)) throw new Error(ZU_VIELE_VERSUCHE);
-  if (error || !data || data.length === 0) return null;
+  if (error) throw new Error(BEITRITT_FEHLER);
+  if (!data || data.length === 0) return null;
   return { id: data[0].id, name: data[0].name };
 }
 
@@ -255,24 +260,22 @@ export async function loadMembers(): Promise<MemberProfile[]> {
   });
 }
 
-/** Ersetzt den kompletten Mitgliederbestand (Upsert + Löschen fehlender Einträge). */
-export async function saveMembers(members: MemberProfile[]): Promise<void> {
+/**
+ * Legt genau ein Mitglied an. Bewusst nur diese eine Zeile: Früher wurde der
+ * ganze Bestand geschrieben und alles gelöscht, was in der eigenen Liste
+ * fehlte – legten sich zwei gleichzeitig an, verschwand eines der Profile.
+ */
+export async function addMember(member: MemberProfile): Promise<void> {
   const stammtischId = await getStammtischId();
-  const rows = members.map((m) => memberToRow(m, stammtischId));
-  if (rows.length > 0) {
-    // Nicht jede Zeile hat jede Spalte (ist_admin, zahlungs_link nur wenn bekannt).
-    // Ohne defaultToNull: false füllte die Bibliothek fehlende Werte mit NULL auf –
-    // bei ist_admin (NOT NULL) scheiterte damit das Anlegen neuer Mitglieder.
-    const { error } = await supabase.from("members").upsert(rows, { defaultToNull: false });
-    if (error) throw error;
-  }
-  const keepIds = members.map((m) => m.id);
-  let query = supabase.from("members").delete().eq("stammtisch_id", stammtischId);
-  if (keepIds.length > 0) {
-    query = query.not("id", "in", `(${keepIds.map((id) => `"${id}"`).join(",")})`);
-  }
-  const { error: delError } = await query;
-  if (delError) throw delError;
+  const { error } = await supabase.from("members").insert(memberToRow(member, stammtischId));
+  if (error) throw error;
+}
+
+/** Speichert genau ein bestehendes Mitglied; alle anderen bleiben unberührt. */
+export async function updateMember(member: MemberProfile): Promise<void> {
+  const stammtischId = await getStammtischId();
+  const { error } = await supabase.from("members").update(memberToRow(member, stammtischId)).eq("id", member.id);
+  if (error) throw error;
 }
 
 export async function deleteMember(id: string): Promise<void> {
@@ -379,7 +382,11 @@ export async function loadVerordnung(): Promise<StammtischVerordnung> {
       .select("*")
       .eq("stammtisch_id", stammtischId)
       .maybeSingle();
-    if (error || !data) {
+    // Fehler werfen, damit der zuletzt bekannte Stand aus dem Cache kommt. Mit
+    // Platzhaltern weiterzumachen hieße: das nächste Speichern überschreibt
+    // Satzung, Logo und Einstellungen damit.
+    if (error) throw error;
+    if (!data) {
       // Noch keine Stammtisch-Daten (ältere Anlagen): wenigstens den Namen aus der Stammtisch-Tabelle zeigen.
       const { data: st } = await supabase.from("stammtische").select("name").eq("id", stammtischId).maybeSingle();
       return { name: st?.name || "Mein Stammtisch", regeln: [], rollenOptionen: ROLLEN_OPTIONEN_DEFAULT };
@@ -1005,7 +1012,8 @@ export async function loadProtokolle(): Promise<Protokoll[]> {
   });
 }
 
-export async function loadProtokoll(terminId: string): Promise<Protokoll | null> {
+/** Direkt vom Server, ohne Cache – für die Entscheidung „neu anlegen oder ändern“. */
+async function fetchProtokoll(terminId: string): Promise<Protokoll | null> {
   const { data, error } = await supabase
     .from("protokolle")
     .select("*")
@@ -1015,13 +1023,17 @@ export async function loadProtokoll(terminId: string): Promise<Protokoll | null>
   return data ? rowToProtokoll(data) : null;
 }
 
+export async function loadProtokoll(terminId: string): Promise<Protokoll | null> {
+  return withCache(`protokoll_${terminId}`, () => fetchProtokoll(terminId));
+}
+
 export async function saveProtokoll(
   terminId: string,
   inhalt: string,
   titel?: string
 ): Promise<Protokoll> {
   const now = new Date().toISOString();
-  const existing = await loadProtokoll(terminId);
+  const existing = await fetchProtokoll(terminId);
   if (existing) {
     const { data, error } = await supabase
       .from("protokolle")
@@ -1259,7 +1271,7 @@ export async function addKassenEintrag(
 ): Promise<KassenEintrag> {
   const stammtischId = await getStammtischId();
   const neu: KassenEintrag = { ...entry, id: id ?? nextId() };
-  const { error } = await supabase.from("kasse").insert({
+  const zeile = {
     id: neu.id,
     stammtisch_id: stammtischId,
     typ: neu.typ,
@@ -1271,9 +1283,27 @@ export async function addKassenEintrag(
     beglichen: neu.beglichen ?? null,
     teilnehmer_ids: neu.teilnehmerIds ?? null,
     beglichen_ids: neu.beglichenIds ?? null,
-  });
+  };
+  // Mit fester Id heißt „gibt es schon“: ist bereits gebucht – kein Fehler, keine zweite Buchung.
+  const { error } = id
+    ? await supabase.from("kasse").upsert(zeile, { onConflict: "id", ignoreDuplicates: true })
+    : await supabase.from("kasse").insert(zeile);
   if (error) throw error;
   return neu;
+}
+
+/**
+ * Anteil einer Person an einer Rechnung abhaken oder wieder öffnen. Liest den
+ * Stand direkt vorher neu, damit der Haken eines anderen nicht verloren geht.
+ * Rückgabe: alle, die jetzt beglichen haben.
+ */
+export async function setAnteilBeglichen(id: string, memberId: string, beglichen: boolean): Promise<string[]> {
+  const { data, error } = await supabase.from("kasse").select("beglichen_ids").eq("id", id).single();
+  if (error) throw error;
+  const andere = ((data.beglichen_ids as string[] | null) ?? []).filter((x) => x !== memberId);
+  const next = beglichen ? [...andere, memberId] : andere;
+  await updateKassenEintrag(id, { beglichenIds: next });
+  return next;
 }
 
 export async function updateKassenEintrag(id: string, partial: Partial<KassenEintrag>): Promise<void> {
@@ -1302,7 +1332,7 @@ export async function toggleAnwesenheit(terminId: string, memberId: string): Pro
     .select("anwesenheit")
     .eq("id", terminId)
     .single();
-  if (error || !data) return [];
+  if (error) throw error;
   const current: string[] = data.anwesenheit ?? [];
   const updated = current.includes(memberId)
     ? current.filter((id) => id !== memberId)
@@ -1315,14 +1345,19 @@ export async function setAnwesenheitAll(terminId: string, memberIds: string[]): 
   await updateTermin(terminId, { anwesenheit: memberIds });
 }
 
-export async function loadAgenda(terminId: string): Promise<string> {
+/** Direkt vom Server, ohne Cache – vor jeder Änderung, damit Punkte von anderen nicht verloren gehen. */
+export async function fetchAgenda(terminId: string): Promise<string> {
   const { data, error } = await supabase
     .from("termine")
     .select("agenda")
     .eq("id", terminId)
     .maybeSingle();
-  if (error || !data) return "";
-  return data.agenda ?? "";
+  if (error) throw error;
+  return (data?.agenda as string | null) ?? "";
+}
+
+export async function loadAgenda(terminId: string): Promise<string> {
+  return withCache(`agenda_${terminId}`, () => fetchAgenda(terminId));
 }
 
 export async function saveAgenda(terminId: string, text: string): Promise<void> {
@@ -1341,7 +1376,7 @@ export async function setRsvpStatus(
     .select("anwesenheit, absagen, absage_gruende")
     .eq("id", terminId)
     .single();
-  if (error || !data) return;
+  if (error) throw error;
   const anwesenheit: string[] = (data.anwesenheit ?? []).filter((id: string) => id !== memberId);
   const absagen: string[] = (data.absagen ?? []).filter((id: string) => id !== memberId);
   const absageGruende: Record<string, string> = { ...(data.absage_gruende ?? {}) };
@@ -1363,7 +1398,7 @@ export async function setAbsageGrund(terminId: string, memberId: string, grund: 
     .select("absage_gruende")
     .eq("id", terminId)
     .single();
-  if (error || !data) return;
+  if (error) throw error;
   const absageGruende: Record<string, string> = { ...(data.absage_gruende ?? {}) };
   if (grund.trim()) absageGruende[memberId] = grund.trim();
   else delete absageGruende[memberId];
@@ -1385,14 +1420,29 @@ export function rowToActivity(row: any): ActivityLogEntry {
   };
 }
 
-export async function logActivity(entry: {
+/**
+ * Chronik-Eintrag (und Push). Wirft bewusst nie: Er kommt immer nach der
+ * eigentlichen Aktion. Ein Fehler hier ließe eine gespeicherte Strafe oder
+ * Buchung wie gescheitert aussehen – und sie würde doppelt eingetragen.
+ */
+export async function logActivity(entry: ActivityEingabe): Promise<void> {
+  try {
+    await schreibeActivity(entry);
+  } catch (e) {
+    console.warn("Chronik-Eintrag fehlgeschlagen:", e);
+  }
+}
+
+interface ActivityEingabe {
   actorMemberId?: string;
   subjectMemberId?: string;
   actionType: ActivityActionType;
   terminId?: string;
   refId?: string;
   meta?: Record<string, unknown>;
-}): Promise<ActivityLogEntry> {
+}
+
+async function schreibeActivity(entry: ActivityEingabe): Promise<void> {
   const stammtischId = await getStammtischId();
   const row = {
     id: nextId(),
@@ -1409,7 +1459,6 @@ export async function logActivity(entry: {
   if (error) throw error;
   const activity = rowToActivity(row);
   sendActivityPush(stammtischId, activity);
-  return activity;
 }
 
 export async function loadActivityFeed(limitCount = 100): Promise<ActivityLogEntry[]> {

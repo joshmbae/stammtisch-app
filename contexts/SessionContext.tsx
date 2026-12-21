@@ -43,7 +43,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setSessionLoaded(true);
       return;
     }
-    reloadSession();
+    // Ohne Netz und ohne Cache wirft das Laden – der Start darf daran nicht hängenbleiben.
+    reloadSession().catch(() => setSessionLoaded(true));
   }, [stammtischLoaded, stammtischId]);
 
   useEffect(() => {

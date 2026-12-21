@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -42,6 +42,9 @@ export default function TerminScreen() {
   const now = useNow(1000);
   const [ansicht, setAnsicht] = useState<TerminPhase | null>(null);
   const [bearbeiten, setBearbeiten] = useState(false);
+
+  // Abend gestartet, beendet oder verlegt: wieder der Phase folgen statt im alten Reiter zu bleiben.
+  useEffect(() => { setAnsicht(null); }, [abend.termin?.startedAt, abend.termin?.endedAt]);
 
   if (abend.loading) return <LoadingSpinner />;
   if (abend.error) return <ErrorState message={abend.error} onRetry={abend.retry} />;

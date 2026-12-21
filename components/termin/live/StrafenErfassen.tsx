@@ -6,6 +6,7 @@ import { MemberProfile, StrafKategorieDef, StrafLog } from "../../../types";
 import { FONT, MAX_FONT_SCALE, RADIUS, TYPE, ThemeColors } from "../../../constants/design";
 import { useColors, useThemedStyles } from "../../../contexts/ThemeContext";
 import { TerminAbend } from "../../../utils/useTerminAbend";
+import { mitHinweis, showAlert } from "../../../utils/alert";
 import { displayName, formatBetrag } from "../../../utils/format";
 import { formatUhrzeit } from "../../../utils/date";
 import { SYMBOL } from "../../../constants/symbole";
@@ -87,6 +88,10 @@ export function StrafenErfassen({ abend, dabei, andere, vorauswahl }: {
         setZuletzt({ log, text: `${displayName(m)}: ${text || k.label} · ${formatBetrag(wert)}` });
         zuletztTimer.current = setTimeout(() => setZuletzt(null), RUECKGAENGIG_MS);
       }
+    } catch {
+      // Bei vorgewählter Person die Kachel wieder freigeben, sonst reagiert sie nicht mehr.
+      if (vorPerson && k.betrag > 0) schliessen();
+      showAlert("Nicht gespeichert", `Die Strafe für ${displayName(m)} wurde nicht eingetragen. Prüf deine Verbindung.`);
     } finally {
       setBusy(false);
     }
@@ -111,7 +116,7 @@ export function StrafenErfassen({ abend, dabei, andere, vorauswahl }: {
     const { log } = zuletzt;
     setZuletzt(null);
     haptik("leicht");
-    await abend.strafeLöschen(log.memberId, log.id);
+    await mitHinweis(() => abend.strafeLöschen(log.memberId, log.id), "Die Strafe steht noch drin. Im Verlauf kannst du sie löschen.", "Nicht zurückgenommen");
   }
 
   const personKachel = (m: MemberProfile, abwesend?: boolean) => {

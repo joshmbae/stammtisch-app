@@ -39,6 +39,8 @@ export function Screen({ children, header, refreshing, onRefresh, withNav, scrol
           contentContainerStyle={[styles.content, { paddingBottom: unten }, contentStyle]}
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.textMuted} /> : undefined}
           showsVerticalScrollIndicator={false}
+          // Knöpfe reagieren auch bei offener Tastatur auf den ersten Tipp.
+          keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>

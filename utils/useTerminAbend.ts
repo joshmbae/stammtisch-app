@@ -22,6 +22,7 @@ import {
   deleteTermin,
   bilderLoeschen,
   deleteVerspätungLog,
+  fetchAgenda,
   loadAgenda,
   loadAllSpielLogs,
   loadAllStrafLogs,
@@ -45,6 +46,9 @@ import {
 import { supabase } from "./supabase";
 import { dedupeInsert, patchById, removeByIdEverywhere, subscribeToTerminChanges } from "./realtime";
 import { setStrafeBeglichen, setStrafenBeglichen } from "./strafenActions";
+import { AgendaPunkt, agendaPunkte, agendaText as alsAgendaText } from "./agenda";
+import { plusTage, tageZwischen, toLocalIsoDate } from "./date";
+import { terminPhase } from "./terminPhase";
 import { useScreenLoad } from "./useScreenLoad";
 import { useSession } from "../contexts/SessionContext";
 
@@ -124,8 +128,18 @@ export function useTerminAbend(id: string) {
       loadAllStrafLogs(memberIds),
       loadKasse(),
     ]);
-    if (v.aktivesSpielId) {
-      spiel = alleSpiele.find((s) => s.id === v.aktivesSpielId && s.art !== "strichliste") ?? null;
+    // Ein vergangener Abend zeigt das Spiel, das damals gespielt wurde – nicht das heute aktive.
+    let spielId = v.aktivesSpielId;
+    if (terminPhase(t, new Date(), v.stammtischzeit) === "danach") {
+      const proSpiel = new Map<string, number>();
+      for (const l of spLogs) {
+        if (l.terminId !== t.id || !alleSpiele.some((s) => s.id === l.spielId && s.art !== "strichliste")) continue;
+        proSpiel.set(l.spielId, (proSpiel.get(l.spielId) ?? 0) + 1);
+      }
+      spielId = [...proSpiel.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? spielId;
+    }
+    if (spielId) {
+      spiel = alleSpiele.find((s) => s.id === spielId && s.art !== "strichliste") ?? null;
       if (spiel) typen = await loadEreignisTypen(spiel.id);
     }
     const strich = alleSpiele.find((s) => s.art === "strichliste") ?? null;
@@ -265,6 +279,7 @@ export function useTerminAbend(id: string) {
     // Ereignisse mit Strafe (z. B. „Verloren") legen die Strafe gleich mit an –
     // nicht, wenn der Stammtisch Strafen ausgeschaltet hat.
     let strafLogId: string | undefined;
+    let chronikStrafe: (() => Promise<void>) | undefined;
     if (typ.strafKategorie && verordnung.tabStrafenAktiv !== false) {
       const strafLog = await addStrafLog(memberId, {
         kategorie: typ.strafKategorie,
@@ -275,7 +290,7 @@ export function useTerminAbend(id: string) {
       });
       strafLogId = strafLog.id;
       setStrafMap((prev) => dedupeInsert(prev, strafLog, memberId));
-      await logActivity({
+      chronikStrafe = () => logActivity({
         actorMemberId: actor,
         subjectMemberId: memberId,
         actionType: "straf_log_created",
@@ -285,14 +300,27 @@ export function useTerminAbend(id: string) {
       });
     }
 
-    const log = await addSpielLog(memberId, {
-      spielId: aktivesSpiel.id,
-      ereignisTypId,
-      terminId: termin.id,
-      strafLogId,
-      loggedAt: new Date().toISOString(),
-    });
+    let log: SpielLog;
+    try {
+      log = await addSpielLog(memberId, {
+        spielId: aktivesSpiel.id,
+        ereignisTypId,
+        terminId: termin.id,
+        strafLogId,
+        loggedAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      // Strafe ohne Spiel-Eintrag zurücknehmen, sonst bucht der nächste Versuch eine zweite.
+      if (strafLogId) {
+        const id = strafLogId;
+        await deleteStrafLog(memberId, id)
+          .then(() => setStrafMap((prev) => removeByIdEverywhere(prev, id)))
+          .catch(() => {});
+      }
+      throw e;
+    }
     setSpielLogMap((prev) => dedupeInsert(prev, log, memberId));
+    await chronikStrafe?.();
     await logActivity({
       actorMemberId: actor,
       subjectMemberId: memberId,
@@ -444,9 +472,14 @@ export function useTerminAbend(id: string) {
   async function speichern(edit: TerminEdit) {
     if (!termin) return;
     const verlegt = edit.datum !== termin.datum || edit.startZeit !== termin.startZeit;
+    const andererTag = edit.datum !== termin.datum;
     await updateTermin(termin.id, {
       titel: edit.titel,
       datum: edit.datum,
+      // Mehrtägig: das Ende wandert mit, sonst läge es vor dem Beginn und der Termin gälte als vorbei.
+      ...(andererTag && termin.datumBis ? { datumBis: plusTage(edit.datum, Math.max(0, tageZwischen(termin.datum, termin.datumBis))) } : {}),
+      // Auf heute oder später verlegt: ein früheres „Abend starten/beenden“ gilt für den neuen Tag nicht.
+      ...(andererTag && edit.datum >= toLocalIsoDate(new Date()) ? { aktiv: false, startedAt: undefined, endedAt: undefined } : {}),
       startZeit: edit.startZeit,
       endZeit: edit.endZeit,
       ort: edit.ort,
@@ -468,9 +501,11 @@ export function useTerminAbend(id: string) {
     await deleteTermin(termin.id);
   }
 
-  async function agendaSpeichern(text: string) {
-    setAgendaText(text);
+  /** Agenda ändern: auf dem Stand vom Server, damit Punkte von anderen erhalten bleiben. */
+  async function agendaAendern(aendern: (punkte: AgendaPunkt[]) => AgendaPunkt[]) {
+    const text = alsAgendaText(aendern(agendaPunkte(await fetchAgenda(id))));
     await saveAgenda(id, text);
+    setAgendaText(text);
   }
 
   /** Abend vorzeitig bzw. ohne hinterlegte Uhrzeit starten. */
@@ -498,7 +533,7 @@ export function useTerminAbend(id: string) {
     rsvp, anwesenheitUmschalten, anwesenheitSetzen, alleAnwesend, verspätungEintragen, verspätungLöschen,
     spielEreignisEintragen, spielEreignisLöschen,
     strafeEintragen, strafeBeglichenUmschalten, strafeLöschen, meineStrafenBegleichen,
-    bildHochladen, bildEntfernen, speichern, löschen, agendaSpeichern, abendStarten, abendBeenden,
+    bildHochladen, bildEntfernen, speichern, löschen, agendaAendern, abendStarten, abendBeenden,
   };
 }
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Platform, KeyboardAvoidingView } from "react-native";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { showAlert } from "../../../utils/alert";
-import { loadMembers, saveMembers, uploadAvatar, loadVerordnung, deleteMember, bilderLoeschen } from "../../../utils/storage";
+import { loadMembers, updateMember, uploadAvatar, loadVerordnung, deleteMember, bilderLoeschen } from "../../../utils/storage";
 import LoadingSpinner from "../../../components/LoadingSpinner";
 import { toLocalIsoDate } from "../../../utils/date";
 import { hashPin, isValidPin } from "../../../utils/pin";
@@ -17,7 +17,7 @@ export default function EditMemberScreen() {
   const navigation = useNavigation();
   const f = useMitgliedFormular();
   const admin = useAdmin();
-  const { activeMemberId } = useSession();
+  const { activeMemberId, clearSession } = useSession();
   const [pinHash, setPinHash] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [speichert, setSpeichert] = useState(false);
@@ -105,30 +105,27 @@ export default function EditMemberScreen() {
       const uploadedPhotoUri =
         f.photoUri && !f.photoUri.startsWith("http") ? await uploadAvatar(id, f.photoUri) : f.photoUri;
       const members = await loadMembers();
-      const altesFoto = members.find((m) => m.id === id)?.photoUri;
-      const updated = members.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              name: f.name.trim(),
-              spitzname: f.spitzname.trim() || undefined,
-              mitgliedSeit: f.mitgliedSeit.toISOString(),
-              geburtsdatum: f.geburtsdatum ? toLocalIsoDate(f.geburtsdatum) : undefined,
-              rollen: f.rollen,
-              lieblingsgetraenk: f.lieblingsgetraenk.trim() || undefined,
-              beruf: f.beruf.trim() || undefined,
-              avatarColor: f.avatarColor,
-              photoUri: uploadedPhotoUri,
-              notizen: f.notizen.trim() || undefined,
-              pinHash: finalPinHash,
-              // Nur Admins (oder ohne Admin jede:r) dürfen das ändern; sonst bleibt der alte Stand.
-              istAdmin: admin.darf && f.istAdmin !== !!m.istAdmin ? f.istAdmin : m.istAdmin,
-              // "" entfernt einen bisherigen Link; ohne alten und neuen Link gar nicht mitschicken.
-              zahlungsLink: zahlungsLink || (m.zahlungsLink ? "" : undefined),
-            }
-          : m
-      );
-      await saveMembers(updated);
+      const m = members.find((x) => x.id === id);
+      if (!m) throw new Error("Mitglied nicht gefunden.");
+      const altesFoto = m.photoUri;
+      await updateMember({
+        ...m,
+        name: f.name.trim(),
+        spitzname: f.spitzname.trim() || undefined,
+        mitgliedSeit: f.mitgliedSeit.toISOString(),
+        geburtsdatum: f.geburtsdatum ? toLocalIsoDate(f.geburtsdatum) : undefined,
+        rollen: f.rollen,
+        lieblingsgetraenk: f.lieblingsgetraenk.trim() || undefined,
+        beruf: f.beruf.trim() || undefined,
+        avatarColor: f.avatarColor,
+        photoUri: uploadedPhotoUri,
+        notizen: f.notizen.trim() || undefined,
+        pinHash: finalPinHash,
+        // Nur Admins (oder ohne Admin jede:r) dürfen das ändern; sonst bleibt der alte Stand.
+        istAdmin: admin.darf && f.istAdmin !== !!m.istAdmin ? f.istAdmin : m.istAdmin,
+        // "" entfernt einen bisherigen Link; ohne alten und neuen Link gar nicht mitschicken.
+        zahlungsLink: zahlungsLink || (m.zahlungsLink ? "" : undefined),
+      });
       // Ersetztes oder entferntes Foto nicht als Datei liegen lassen.
       if (altesFoto && altesFoto !== uploadedPhotoUri) await bilderLoeschen([altesFoto]);
       router.back();
@@ -158,6 +155,12 @@ export default function EditMemberScreen() {
               await deleteMember(id);
             } catch {
               showAlert("Fehler", "Das Mitglied konnte nicht entfernt werden.");
+              return;
+            }
+            // Eigenes Profil gelöscht: nicht unter dem gelöschten Namen weitermachen.
+            if (id === activeMemberId) {
+              await clearSession();
+              router.replace("/mitglied-waehlen");
               return;
             }
             // Bearbeiten und das (jetzt leere) Profil darunter schließen.

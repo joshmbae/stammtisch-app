@@ -142,7 +142,7 @@ export default function MitgliedWaehlenScreen() {
               label="Nur umschauen"
               variant="secondary"
               colors={{ bg: c.cardAlt, fg: c.textDark }}
-              onPress={() => router.replace("/(tabs)/home")}
+              onPress={async () => { await clearSession(); router.replace("/(tabs)/home"); }}
               style={{ alignSelf: "stretch" }}
               accessibilityLabel="Nur umschauen, ohne Profil. Zusagen und Eintragen gehen erst mit Profil"
             />

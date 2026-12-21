@@ -17,6 +17,8 @@ function zahlungZuStrafe(kasse: KassenEintrag[], log: StrafLog, memberName?: str
   return kasse
     .filter((e) =>
       e.typ === "einnahme" &&
+      // Einnahmen mit fester Id gehören zu genau einer anderen Strafe.
+      !e.id.endsWith("-bezahlt") &&
       e.betrag === log.betrag &&
       (e.terminId ?? null) === (log.terminId ?? null) &&
       e.datum >= log.loggedAt &&
@@ -35,15 +37,17 @@ export async function setStrafeBeglichen(
   beglichen: boolean,
   ctx: { memberName?: string; kategorieLabel?: string; actorMemberId?: string | null; ohneChronik?: boolean }
 ): Promise<boolean> {
-  await updateStrafLog(log.memberId, log.id, { beglichen });
-
   if (!beglichen) {
+    await updateStrafLog(log.memberId, log.id, { beglichen: false });
     const zahlung = zahlungZuStrafe(await loadKasse(), log, ctx.memberName);
     if (!zahlung) return false;
     await deleteKassenEintrag(zahlung.id);
     return true;
   }
 
+  // Erst die Einnahme (feste Id, doppelt schadet nicht), dann der Haken: Bricht
+  // die Verbindung dazwischen ab, bleibt die Strafe offen und ein zweiter Tipp
+  // holt es nach. Umgekehrt fehlte das Geld in der Kasse, ohne dass es auffällt.
   await addKassenEintrag(
     {
       typ: "einnahme",
@@ -54,6 +58,7 @@ export async function setStrafeBeglichen(
     },
     zahlungsId(log.id)
   );
+  await updateStrafLog(log.memberId, log.id, { beglichen: true });
   if (ctx.ohneChronik) return true;
   await logActivity({
     actorMemberId: ctx.actorMemberId ?? undefined,

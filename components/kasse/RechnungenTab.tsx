@@ -13,7 +13,7 @@ import { displayName, formatBetrag } from "../../utils/format";
 import { terminBezeichnung } from "../../utils/activityFeed";
 import { useSingleFlight } from "../../utils/useSingleFlight";
 import { sendErinnerungPush } from "../../utils/push";
-import { showAlert } from "../../utils/alert";
+import { mitHinweis, showAlert } from "../../utils/alert";
 import { begleichenDialog, zahlungsAnbieter } from "../../utils/zahlungslink";
 import { Avatar, Button, Card, IconSquircle, PressableScale, haptik } from "../ui";
 import { SYMBOL } from "../../constants/symbole";
@@ -114,8 +114,8 @@ function RechnungKarte({ e, kasse, onDetails, enterIndex, hervorheben }: { e: Ka
         : `Hast du deinen Anteil an ${an} schon gezahlt? Dann hake ihn ab.`,
       empfaenger: zahler ? displayName(zahler) : undefined,
       onBeglichen: async () => {
-        haptik("erfolg");
         await kasse.anteilUmschalten(e.id, kasse.activeMemberId!);
+        haptik("erfolg");
       },
     });
   }
@@ -214,7 +214,7 @@ function RechnungKarte({ e, kasse, onDetails, enterIndex, hervorheben }: { e: Ka
                     <Text style={styles.personBetrag}>{formatBetrag(anteil)}</Text>
                   </PressableScale>
                   <PressableScale
-                    onPress={() => guard(async () => { haptik(ok ? "leicht" : "erfolg"); await kasse.anteilUmschalten(e.id, id); })}
+                    onPress={() => guard(async () => { if (await mitHinweis(() => kasse.anteilUmschalten(e.id, id))) haptik(ok ? "leicht" : "erfolg"); })}
                     scaleTo={0.9}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: ok }}
@@ -237,7 +237,7 @@ function RechnungKarte({ e, kasse, onDetails, enterIndex, hervorheben }: { e: Ka
           label={erledigt ? "Wieder als offen markieren" : "Als erledigt markieren"}
           icon={erledigt ? "arrow-undo" : "checkmark"}
           variant="secondary"
-          onPress={() => guard(() => kasse.rechnungUmschalten(e.id))}
+          onPress={() => guard(async () => { await mitHinweis(() => kasse.rechnungUmschalten(e.id)); })}
         />
       )}
     </Card>

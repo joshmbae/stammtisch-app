@@ -3,7 +3,7 @@ import { Platform, KeyboardAvoidingView } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { showAlert } from "../../utils/alert";
 import { MemberProfile } from "../../types";
-import { loadMembers, saveMembers, uploadAvatar, loadVerordnung } from "../../utils/storage";
+import { addMember, uploadAvatar, loadVerordnung } from "../../utils/storage";
 import { useSession } from "../../contexts/SessionContext";
 import { nurAdminText, useAdmin } from "../../utils/useAdmin";
 import { toLocalIsoDate } from "../../utils/date";
@@ -88,8 +88,7 @@ export default function NewMemberScreen() {
         ...(admin.darf && f.istAdmin ? { istAdmin: true } : {}),
         zahlungsLink: zahlungsLink || undefined,
       };
-      const existing = await loadMembers();
-      await saveMembers([...existing, newMember]);
+      await addMember(newMember);
       if (!activeMemberId || istIch) {
         // Onboarding: noch niemand aktiv -> direkt als neues Mitglied weiter in die App
         await setActiveSession(newMember.id);

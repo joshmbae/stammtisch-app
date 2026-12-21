@@ -2,7 +2,7 @@ import { Linking } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { MemberProfile } from "../types";
 import { displayName } from "./format";
-import { showAlert } from "./alert";
+import { mitHinweis, showAlert } from "./alert";
 
 /**
  * Zahlungslink prüfen und vereinheitlichen: nur https, „paypal.me/…“ ohne
@@ -91,11 +91,12 @@ export function begleichenDialog(opts: {
 }) {
   const { link, betrag, betragText, beschreibung, ohneLinkText, empfaenger, onBeglichen } = opts;
   const gueltig = link ? normalisiereZahlungsLink(link) : null;
+  const abhaken = () => { mitHinweis(onBeglichen); };
   const nachRueckkehr = () =>
     // Erscheint, sobald man aus dem Browser/PayPal zurückkommt.
     showAlert("Bezahlt?", `Wenn du die ${betragText} überwiesen hast, hake sie jetzt ab.`, [
       { text: "Noch nicht", style: "cancel" },
-      { text: "Abhaken", onPress: () => { onBeglichen(); } },
+      { text: "Abhaken", onPress: abhaken },
     ]);
   if (!gueltig) {
     const text = ohneLinkText ?? `${beschreibung} als bezahlt markiert und in die Kasse gebucht.`;
@@ -115,7 +116,7 @@ export function begleichenDialog(opts: {
           nachRueckkehr();
         },
       }] : []),
-      { text: "Schon bezahlt – nur abhaken", onPress: () => { onBeglichen(); } },
+      { text: "Schon bezahlt – nur abhaken", onPress: abhaken },
       { text: "Abbrechen", style: "cancel" as const },
     ]);
     return;
@@ -141,7 +142,7 @@ export function begleichenDialog(opts: {
         nachRueckkehr();
       },
     },
-    { text: "Schon bezahlt – nur abhaken", onPress: () => { onBeglichen(); } },
+    { text: "Schon bezahlt – nur abhaken", onPress: abhaken },
     { text: "Abbrechen", style: "cancel" },
     ],
   );

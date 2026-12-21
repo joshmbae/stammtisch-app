@@ -6,7 +6,7 @@ import { FONT, RADIUS, TYPE, ThemeColors } from "../../constants/design";
 import { useColors, useThemedStyles } from "../../contexts/ThemeContext";
 import { useSession } from "../../contexts/SessionContext";
 import { addTermine, logActivity } from "../../utils/storage";
-import { formatWochentagDatum, parseTimeString, toLocalIsoDate, toTimeString } from "../../utils/date";
+import { formatWochentagDatum, parseTimeString, plusTage, tageZwischen, toLocalIsoDate, toTimeString, zeitAusText } from "../../utils/date";
 import { showAlert } from "../../utils/alert";
 import InlineDateTimePicker from "../InlineDateTimePicker";
 import { Button, Chip, Field, FieldButton, PressableScale, SegmentedTabs, Sheet, ToggleRow } from "../ui";
@@ -20,12 +20,12 @@ const INTERVALLE: { key: Intervall; label: string }[] = [
 ];
 type Picker = "datum" | "bis" | "start" | "ende" | null;
 
-function weiter(d: Date, i: Intervall): Date {
-  const n = new Date(d);
-  if (i === "woechentlich") n.setDate(n.getDate() + 7);
-  else if (i === "alle2wochen") n.setDate(n.getDate() + 14);
-  else n.setMonth(n.getMonth() + 1);
-  return n;
+/** Der n-te Termin der Serie, immer vom Start aus gerechnet (0 = Start). */
+function serienTag(start: Date, i: Intervall, n: number): Date {
+  if (i !== "monatlich") return new Date(start.getFullYear(), start.getMonth(), start.getDate() + n * (i === "woechentlich" ? 7 : 14));
+  // Gibt es den Tag nicht (31. im Februar), der letzte des Monats – nicht der 3. des nächsten.
+  const letzter = new Date(start.getFullYear(), start.getMonth() + n + 1, 0).getDate();
+  return new Date(start.getFullYear(), start.getMonth() + n, Math.min(start.getDate(), letzter));
 }
 
 const datumText = (d: Date) => d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -67,7 +67,7 @@ export function NeuerTerminSheet({ visible, onClose, onSaved, tag, verordnung }:
     setTitel("");
     setDatum(tag ? new Date(`${tag}T00:00:00`) : new Date());
     setBis(null);
-    setStart(verordnung?.stammtischzeit ? parseTimeString(verordnung.stammtischzeit) : null);
+    setStart(zeitAusText(verordnung?.stammtischzeit));
     setEnde(null);
     setOrt(verordnung?.treffpunkt ?? "");
     setNotiz("");
@@ -82,7 +82,7 @@ export function NeuerTerminSheet({ visible, onClose, onSaved, tag, verordnung }:
     setPicker(null);
     // Vorbelegung aus der Satzung gilt nur für den Stammtisch.
     if (a === "stammtisch") {
-      if (!start && verordnung?.stammtischzeit) setStart(parseTimeString(verordnung.stammtischzeit));
+      if (!start) setStart(zeitAusText(verordnung?.stammtischzeit));
       if (!ort && verordnung?.treffpunkt) setOrt(verordnung.treffpunkt);
     }
   }
@@ -91,8 +91,9 @@ export function NeuerTerminSheet({ visible, onClose, onSaved, tag, verordnung }:
   const veranstaltung = art === "veranstaltung";
   const mitSerie = serie && !geburtstag;
   const n = mitSerie ? anzahl : 1;
-  let letzter = datum;
-  for (let i = 1; i < n; i++) letzter = weiter(letzter, intervall);
+  const letzter = serienTag(datum, intervall, n - 1);
+  /** Mehrtägig: so viele Tage nach dem Beginn endet es, bei jedem Termin der Serie. */
+  const dauerTage = veranstaltung && bis ? Math.max(0, tageZwischen(toLocalIsoDate(datum), toLocalIsoDate(bis))) : 0;
 
   async function speichern() {
     if ((geburtstag || veranstaltung) && !titel.trim()) {
@@ -100,19 +101,18 @@ export function NeuerTerminSheet({ visible, onClose, onSaved, tag, verordnung }:
       return;
     }
     const entwuerfe: Parameters<typeof addTermine>[0] = [];
-    let d = datum;
     for (let i = 0; i < n; i++) {
+      const tagIso = toLocalIsoDate(serienTag(datum, intervall, i));
       entwuerfe.push({
         art,
         titel: titel.trim() || undefined,
-        datum: toLocalIsoDate(d),
-        datumBis: veranstaltung && bis ? toLocalIsoDate(bis) : undefined,
+        datum: tagIso,
+        datumBis: dauerTage > 0 ? plusTage(tagIso, dauerTage) : undefined,
         startZeit: !geburtstag && start ? toTimeString(start) : undefined,
         endZeit: !geburtstag && ende ? toTimeString(ende) : undefined,
         ort: !geburtstag ? ort.trim() || undefined : undefined,
         notizen: notiz.trim() || undefined,
       });
-      d = weiter(d, intervall);
     }
     setBusy(true);
     try {
@@ -166,7 +166,7 @@ export function NeuerTerminSheet({ visible, onClose, onSaved, tag, verordnung }:
           <FieldButton label="Uhrzeit" icon="time-outline" value={start ? toTimeString(start) : undefined} placeholder="optional" onPress={() => setPicker(picker === "start" ? null : "start")} onClear={() => setStart(null)} />
         ) : null}
       </View>
-      {picker === "datum" ? <InlineDateTimePicker value={datum} mode="date" onChange={setDatum} onClose={() => setPicker(null)} /> : null}
+      {picker === "datum" ? <InlineDateTimePicker value={datum} mode="date" onChange={(d) => { setDatum(d); if (bis && bis < d) setBis(null); }} onClose={() => setPicker(null)} /> : null}
       {picker === "start" ? <InlineDateTimePicker value={start ?? parseTimeString("19:30")} mode="time" is24Hour onChange={setStart} onClose={() => setPicker(null)} /> : null}
 
       {veranstaltung ? (

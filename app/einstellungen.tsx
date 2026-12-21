@@ -7,7 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 
 import { showAlert } from "../utils/alert";
 import { StammtischVerordnung, Spiel, SPIEL_VORLAGEN, StrafKategorieDef } from "../types";
-import { loadVerordnung, saveVerordnung, uploadStammtischLogo, loadSpiele, loadStrafKategorien, loadStrichliste, loadEinladungscode, deleteStammtisch, instantiateSpielVorlage, bilderLoeschen, loadMembers, loadTermine } from "../utils/storage";
+import { loadVerordnung, saveVerordnung, uploadStammtischLogo, loadSpiele, loadStrafKategorien, loadStrichliste, loadEinladungscode, loadAnmeldename, deleteStammtisch, instantiateSpielVorlage, bilderLoeschen, loadMembers, loadTermine } from "../utils/storage";
 import { hashStammtischPassword } from "../utils/pin";
 import { displayName, formatGruendungMonat } from "../utils/format";
 import { useScreenLoad } from "../utils/useScreenLoad";
@@ -74,8 +74,9 @@ export default function EinstellungenScreen() {
 
   /** Speichert einen Teil der Verordnung; false bei Fehler (Sheet bleibt dann offen). */
   async function speichern(partial: Partial<StammtischVerordnung>): Promise<boolean> {
-    const updated = { ...verordnung, ...partial };
     try {
+      // Frisch laden, damit parallel geänderte Einstellungen nicht überschrieben werden.
+      const updated = { ...(await loadVerordnung()), ...partial };
       await saveVerordnung(updated);
       setVerordnung(updated);
       return true;
@@ -177,7 +178,8 @@ export default function EinstellungenScreen() {
           onPress: async () => {
             setDeleting(true);
             try {
-              const passwordHash = await hashStammtischPassword(verordnung.name, passwort);
+              // Der Hash hängt am Anmeldenamen, nicht am (änderbaren) Anzeigenamen.
+              const passwordHash = await hashStammtischPassword(await loadAnmeldename(), passwort);
               // Bilder vorher einsammeln: nach dem Löschen sind die Verweise weg.
               const [ms, ts] = await Promise.all([loadMembers().catch(() => []), loadTermine().catch(() => [])]);
               const bilder = [verordnung.logoUrl, ...ms.map((m) => m.photoUri), ...ts.map((t) => t.bildUrl)];

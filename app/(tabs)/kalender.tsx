@@ -10,7 +10,7 @@ import { useScreenLoad } from "../../utils/useScreenLoad";
 import { useNow } from "../../utils/useNow";
 import { terminPhase } from "../../utils/terminPhase";
 import { formatWochentagDatum, toLocalIsoDate } from "../../utils/date";
-import { showAlert } from "../../utils/alert";
+import { mitHinweis, showAlert } from "../../utils/alert";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import ErrorState from "../../components/ErrorState";
 import OfflineBanner from "../../components/OfflineBanner";
@@ -113,7 +113,7 @@ export default function TermineScreen() {
   function geburtstagTermin(t: StammtischTermin) {
     showAlert(t.titel ?? "Geburtstag", `Geburtstag am ${formatWochentagDatum(new Date(`${t.datum}T00:00:00`))}`, [
       { text: "Schließen", style: "cancel" },
-      { text: "Löschen", style: "destructive", onPress: async () => { await deleteTermin(t.id); await load(); } },
+      { text: "Löschen", style: "destructive", onPress: () => { mitHinweis(async () => { await deleteTermin(t.id); await load(); }, "Der Geburtstag konnte nicht gelöscht werden.", "Fehler"); } },
     ]);
   }
 

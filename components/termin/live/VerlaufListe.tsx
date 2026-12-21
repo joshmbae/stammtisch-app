@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { FONT, TYPE, ThemeColors } from "../../../constants/design";
 import { useColors, useThemedStyles } from "../../../contexts/ThemeContext";
+import { mitHinweis } from "../../../utils/alert";
 import { Card, IconSquircle, PressableScale, Ton, haptik } from "../../ui";
 
 export interface VerlaufEintrag {
@@ -46,7 +47,7 @@ export function VerlaufListe({ titel, eintraege, leer, fuss }: { titel: string; 
             {e.rechts ? <Text style={styles.rechts}>{e.rechts}</Text> : null}
             {e.loeschen ? (
               <PressableScale
-                onPress={() => { haptik("leicht"); e.loeschen!().catch(() => {}); }}
+                onPress={() => { haptik("leicht"); mitHinweis(e.loeschen!, "Der Eintrag ist noch da. Prüf deine Verbindung und versuch’s nochmal.", "Nicht zurückgenommen"); }}
                 style={styles.x}
                 hitSlop={8}
                 accessibilityLabel={`${e.wer}${e.was ? `: ${e.was}` : ""} zurücknehmen`}

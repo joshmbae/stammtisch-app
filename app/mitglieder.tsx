@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { showAlert } from "../utils/alert";
+import { mitHinweis, showAlert } from "../utils/alert";
 import { MemberProfile } from "../types";
 import { loadMembers, deleteMember } from "../utils/storage";
 import { TYPE, FONT, ThemeColors } from "../constants/design";
@@ -41,7 +41,7 @@ export default function MitgliederScreen() {
   const styles = useThemedStyles(makeStyles);
   const fuehrende = useFuehrende();
   const admin = useAdmin();
-  const { activeMemberId } = useSession();
+  const { activeMemberId, clearSession } = useSession();
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [auswahl, setAuswahl] = useState<MemberProfile | null>(null);
   const [pinTarget, setPinTarget] = useState<{ member: MemberProfile; aktion: Aktion } | null>(null);
@@ -66,8 +66,13 @@ export default function MitgliederScreen() {
           text: "Entfernen",
           style: "destructive",
           onPress: async () => {
-            await deleteMember(m.id);
+            if (!(await mitHinweis(() => deleteMember(m.id), "Das Mitglied konnte nicht entfernt werden.", "Fehler"))) return;
             setMembers((prev) => prev.filter((x) => x.id !== m.id));
+            // Eigenes Profil gelöscht: nicht unter dem gelöschten Namen weitermachen.
+            if (m.id === activeMemberId) {
+              await clearSession();
+              router.replace("/mitglied-waehlen");
+            }
           },
         },
       ]

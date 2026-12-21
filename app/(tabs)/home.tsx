@@ -23,6 +23,7 @@ import {
 } from "../../utils/storage";
 import { loadStatsDaten } from "../../utils/statsDaten";
 import { useSession } from "../../contexts/SessionContext";
+import { showAlert } from "../../utils/alert";
 import { useStammtisch } from "../../contexts/StammtischContext";
 import { supabase } from "../../utils/supabase";
 import { subscribeToActivityFeed } from "../../utils/realtime";
@@ -201,6 +202,8 @@ export default function HomeScreen() {
       }
       const termine = await loadTermine();
       setDaten((d) => (d ? { ...d, termine } : d));
+    } catch {
+      showAlert("Nicht gespeichert", "Deine Antwort kam nicht an. Prüf deine Verbindung und versuch’s nochmal.");
     } finally {
       setRsvpBusy(false);
     }

@@ -35,6 +35,8 @@ export default function KasseScreen() {
   const [eintrag, setEintrag] = useState<KassenEintrag | null>(null);
   /** Rechnung, die vom Termin aus geöffnet wurde: steht im Rechnungen-Tab oben. */
   const [rechnungFokus, setRechnungFokus] = useState<string | null>(null);
+  /** Eintrag aus einer Push: erst öffnen, wenn er geladen ist (die Liste ist oft noch die alte). */
+  const [eintragWartet, setEintragWartet] = useState<string | null>(null);
   const [strafe, setStrafe] = useState<StrafLog | null>(null);
   const [buchung, setBuchung] = useState<{ art?: BuchungsArt; terminId?: string } | null>(null);
 
@@ -46,14 +48,19 @@ export default function KasseScreen() {
     if (!t && !memberId && !eintragId && !neu && !rechnungId) return;
     if (t === "strafen" || t === "rechnungen" || t === "uebersicht") setTab(t);
     if (memberId) { setTab("strafen"); setFilter(memberId); }
-    if (eintragId) {
-      const e = kasse.eintraege.find((x) => x.id === eintragId);
-      if (e) { setEintrag(e); if (e.typ === "abendkosten") setTab("rechnungen"); }
-    }
+    if (eintragId) setEintragWartet(eintragId);
     if (rechnungId) { setTab("rechnungen"); setRechnungFokus(rechnungId); }
     if (neu === "abendkosten" || neu === "einnahme" || neu === "ausgabe" || (neu === "strafe" && mitStrafen)) setBuchung({ art: neu, terminId });
     router.setParams({ tab: undefined, memberId: undefined, eintragId: undefined, neu: undefined, terminId: undefined, rechnungId: undefined });
   }, [kasse.loading, params.tab, params.memberId, params.eintragId, params.neu, params.rechnungId]);
+
+  useEffect(() => {
+    const e = eintragWartet ? kasse.eintraege.find((x) => x.id === eintragWartet) : undefined;
+    if (!e) return;
+    setEintragWartet(null);
+    setEintrag(e);
+    if (e.typ === "abendkosten") setTab("rechnungen");
+  }, [eintragWartet, kasse.eintraege]);
 
   // Unter dem Titel: wer die Kasse führt (statt des Anmeldenamens des Stammtischs).
   const kassenwarte = kasse.members.filter((m) => m.rollen?.some((r) => /kasse/i.test(r)));

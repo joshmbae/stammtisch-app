@@ -6,6 +6,7 @@ import StammtischLogo from "../components/StammtischLogo";
 import { StammtischVerordnung } from "../types";
 import { loadVerordnung, saveVerordnung } from "../utils/storage";
 import { showAlert } from "../utils/alert";
+import { useAdmin } from "../utils/useAdmin";
 import { useScreenLoad } from "../utils/useScreenLoad";
 import { FONT, TYPE, ThemeColors } from "../constants/design";
 import { useThemedStyles } from "../contexts/ThemeContext";
@@ -19,6 +20,8 @@ export default function SatzungScreen() {
   const styles = useThemedStyles(makeStyles);
   const [verordnung, setVerordnung] = useState<StammtischVerordnung>({ name: "Mein Stammtisch", regeln: [] });
   const [bearbeiten, setBearbeiten] = useState(false);
+  // Wie in den Einstellungen: ändern nur Admins (ohne Admin alle).
+  const { nurAdmin } = useAdmin();
 
   const { loading, refreshing, error, onRefresh, retry } = useScreenLoad(async () => {
     setVerordnung(await loadVerordnung());
@@ -55,7 +58,7 @@ export default function SatzungScreen() {
           back
           title="Satzung"
           subtitle={`${v.name} · ${regeln.length ? `${regeln.length} ${regeln.length === 1 ? "Regel" : "Regeln"}` : "noch leer"}`}
-          right={<HeaderIconButton icon="create-outline" label="Satzung bearbeiten" onPress={() => setBearbeiten(true)} />}
+          right={<HeaderIconButton icon="create-outline" label="Satzung bearbeiten" onPress={() => nurAdmin(() => setBearbeiten(true))} />}
         />
       }
     >
@@ -107,7 +110,7 @@ export default function SatzungScreen() {
       {regeln.length === 0 && !v.sonstiges ? (
         <Card enterIndex={1} style={styles.leer}>
           <Text style={styles.leerText}>Noch keine Regeln hinterlegt. Schreibt auf, was bei euch am Stammtisch gilt.</Text>
-          <Button label="Regeln schreiben" icon="create-outline" variant="blue" size="sm" onPress={() => setBearbeiten(true)} />
+          <Button label="Regeln schreiben" icon="create-outline" variant="blue" size="sm" onPress={() => nurAdmin(() => setBearbeiten(true))} />
         </Card>
       ) : null}
 

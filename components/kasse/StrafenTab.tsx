@@ -13,7 +13,7 @@ import { terminBezeichnung } from "../../utils/activityFeed";
 import { useSingleFlight } from "../../utils/useSingleFlight";
 import { Button, Card, Chip, KategorieIcon, PersonChip, PressableScale, haptik } from "../ui";
 import { begleichenDialog, kassenwartName, zahlungsAnbieter } from "../../utils/zahlungslink";
-import { showAlert } from "../../utils/alert";
+import { mitHinweis, showAlert } from "../../utils/alert";
 import { useAdmin } from "../../utils/useAdmin";
 
 
@@ -102,8 +102,7 @@ export function StrafenTab({ kasse, filter, onFilter, onStrafe }: {
   }
 
   async function abhaken(l: StrafLog) {
-    haptik(l.beglichen ? "leicht" : "erfolg");
-    await kasse.strafeUmschalten(l.id);
+    if (await mitHinweis(() => kasse.strafeUmschalten(l.id))) haptik(l.beglichen ? "leicht" : "erfolg");
   }
 
   const zeile = (l: StrafLog, i: number) => {

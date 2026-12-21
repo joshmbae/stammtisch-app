@@ -62,6 +62,10 @@ export function BuchungSheet({ visible, kasse, onClose, start }: {
     return [...kasse.termine].filter((t) => t.datum <= heute).sort((a, b) => b.datum.localeCompare(a.datum))[0];
   }, [kasse.termine, start?.terminId]);
 
+  // Nur wer noch Mitglied ist: Gelöschte stehen weiter in der Anwesenheit alter
+  // Termine, bekämen sonst einen Anteil und ließen sich nicht abwählen.
+  const warDabei = () => (termin?.anwesenheit ?? []).filter((id) => kasse.members.some((m) => m.id === id));
+
   useEffect(() => {
     if (!visible) return;
     const a = start?.art ?? "einnahme";
@@ -73,7 +77,7 @@ export function BuchungSheet({ visible, kasse, onClose, start }: {
     setWer(null);
     setKat(null);
     setMitTermin(!!start?.terminId || a === "abendkosten");
-    setDabei(start?.terminId ? termin?.anwesenheit ?? [] : []);
+    setDabei(start?.terminId ? warDabei() : []);
   }, [visible]);
 
   function artWechseln(a: BuchungsArt) {
@@ -81,7 +85,7 @@ export function BuchungSheet({ visible, kasse, onClose, start }: {
     setSchnell(null);
     if (schnell && text === schnell) setText("");
     if (a === "abendkosten" || a === "strafe") setMitTermin(!!termin);
-    if (a === "abendkosten" && dabei.length === 0 && termin) setDabei(termin.anwesenheit ?? []);
+    if (a === "abendkosten" && dabei.length === 0 && termin) setDabei(warDabei());
   }
 
   function taste(t: string) {

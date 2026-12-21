@@ -10,7 +10,7 @@ import { anteilProKopf, rechnungBeglichen, schuldnerVon } from "../../utils/kass
 import { formatUhrzeit, formatWochentagDatum } from "../../utils/date";
 import { displayName, formatEuro } from "../../utils/format";
 import { terminBezeichnung } from "../../utils/activityFeed";
-import { showAlert } from "../../utils/alert";
+import { mitHinweis, showAlert } from "../../utils/alert";
 import { Button, KategorieIcon, PersonChip, PressableScale, Sheet } from "../ui";
 
 const wann = (iso: string) => `${formatWochentagDatum(new Date(iso), true)} · ${formatUhrzeit(iso)} Uhr`;
@@ -145,7 +145,8 @@ export function StrafeSheet({ strafe, kasse, onClose }: { strafe: StrafLog | nul
 
   async function umschalten() {
     setBusy(true);
-    try { await kasse.strafeUmschalten(l!.id); } finally { setBusy(false); }
+    await mitHinweis(() => kasse.strafeUmschalten(l!.id));
+    setBusy(false);
   }
 
   return (

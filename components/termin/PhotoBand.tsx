@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { FONT, MAX_FONT_SCALE, RADIUS, TYPE, ThemeColors } from "../../constants/design";
 import { useColors, useTheme, useThemedStyles } from "../../contexts/ThemeContext";
-import { showAlert } from "../../utils/alert";
+import { mitHinweis, showAlert } from "../../utils/alert";
 import { Button, LiveTimer, PressableScale, PulseDot, Scrim } from "../ui";
 import { PhasenZeile, Phasen } from "./PhasenZeile";
 
@@ -62,7 +62,7 @@ export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onR
   function entfernen() {
     showAlert("Foto entfernen?", "Das Foto wird für alle aus dem Termin entfernt.", [
       { text: "Abbrechen", style: "cancel" },
-      { text: "Entfernen", style: "destructive", onPress: async () => { setGross(false); await onRemove(); } },
+      { text: "Entfernen", style: "destructive", onPress: async () => { setGross(false); await mitHinweis(onRemove, "Das Foto konnte nicht entfernt werden.", "Fehler"); } },
     ]);
   }
 

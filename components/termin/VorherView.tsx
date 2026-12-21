@@ -13,7 +13,7 @@ import { formatWochentagDatum } from "../../utils/date";
 import { displayName } from "../../utils/format";
 import { sendErinnerungPush } from "../../utils/push";
 import { Avatar, Button, Card, FlipCountdown, PressableScale, haptik } from "../ui";
-import { showAlert } from "../../utils/alert";
+import { mitHinweis, showAlert } from "../../utils/alert";
 
 const WOCHENTAG = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"];
 const MONAT = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"];
@@ -99,12 +99,13 @@ function Zusage({ abend }: { abend: TerminAbend }) {
   async function setzen(s: "ja" | "nein" | null) {
     if (busy) return;
     setBusy(true);
-    try { await abend.rsvp(s, s === "nein" ? grund.trim() || undefined : undefined); } finally { setBusy(false); }
+    await mitHinweis(() => abend.rsvp(s, s === "nein" ? grund.trim() || undefined : undefined));
+    setBusy(false);
   }
 
   function grundSpeichern() {
     if (grund.trim() === gespeicherterGrund) return;
-    abend.rsvp("nein", grund.trim() || undefined);
+    mitHinweis(() => abend.rsvp("nein", grund.trim() || undefined));
   }
 
   return (
@@ -307,7 +308,8 @@ export function StartLeiste({ abend, now, start }: { abend: TerminAbend; now: Da
 
   async function starten() {
     setBusy(true);
-    try { await abend.abendStarten(); } finally { setBusy(false); }
+    await mitHinweis(abend.abendStarten, "Der Abend konnte nicht gestartet werden.", "Fehler");
+    setBusy(false);
   }
 
   return (

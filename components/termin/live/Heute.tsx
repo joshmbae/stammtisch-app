@@ -6,6 +6,7 @@ import { MemberProfile } from "../../../types";
 import { FONT, RADIUS, TYPE, ThemeColors } from "../../../constants/design";
 import { useColors, useThemedStyles } from "../../../contexts/ThemeContext";
 import { TerminAbend } from "../../../utils/useTerminAbend";
+import { showAlert } from "../../../utils/alert";
 import { displayName } from "../../../utils/format";
 import { formatUhrzeit } from "../../../utils/date";
 import { Avatar, Button, Card, PressableScale, Sheet, haptik } from "../../ui";
@@ -65,11 +66,15 @@ export function Heute({ abend, dabei, start, onStrafe, onZusagen }: {
     setBusy(true);
     try {
       const neu = spaetMinuten(m.id) === null;
-      for (const log of spaetLogs(m.id)) await abend.verspätungLöschen(m.id, log.id);
+      // Erst neu eintragen, dann das Alte löschen – andersrum wäre bei einem Fehler beides weg.
+      const alte = spaetLogs(m.id);
       await abend.verspätungEintragen(m.id, minuten, grund.trim() || undefined);
+      for (const log of alte) await abend.verspätungLöschen(m.id, log.id);
       haptik("mittel");
       setOffenFuer(null);
       if (neu && onStrafe) setGespeichert({ memberId: m.id, minuten });
+    } catch {
+      showAlert("Nicht gespeichert", "Prüf deine Verbindung und versuch’s nochmal.");
     } finally {
       setBusy(false);
     }
@@ -81,6 +86,8 @@ export function Heute({ abend, dabei, start, onStrafe, onZusagen }: {
       for (const log of spaetLogs(m.id)) await abend.verspätungLöschen(m.id, log.id);
       haptik("leicht");
       setOffenFuer(null);
+    } catch {
+      showAlert("Nicht entfernt", "Prüf deine Verbindung und versuch’s nochmal.");
     } finally {
       setBusy(false);
     }

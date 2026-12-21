@@ -13,6 +13,7 @@ import {
   loadTermine,
   loadVerordnung,
   logActivity,
+  setAnteilBeglichen,
   updateKassenEintrag,
 } from "./storage";
 import { setStrafeBeglichen, setStrafenBeglichen } from "./strafenActions";
@@ -142,7 +143,8 @@ export function useKasse() {
     const next = bezahlt ? [...bisher, memberId] : bisher.filter((x) => x !== memberId);
     setEintraege((prev) => prev.map((x) => (x.id === id ? { ...x, beglichenIds: next } : x)));
     try {
-      await updateKassenEintrag(id, { beglichenIds: next });
+      const stand = await setAnteilBeglichen(id, memberId, bezahlt);
+      setEintraege((prev) => prev.map((x) => (x.id === id ? { ...x, beglichenIds: stand } : x)));
     } catch (err) {
       setEintraege((prev) => prev.map((x) => (x.id === id ? { ...x, beglichenIds: bisher } : x)));
       throw err;
@@ -163,7 +165,7 @@ export function useKasse() {
     });
     setStrafen((prev) => prev.map((l) => (l.id === logId ? { ...l, beglichen: next } : l)));
     // Einnahme kam dazu bzw. ist wieder raus: neu laden, damit Übersicht und Verlauf stimmen.
-    if (kasseGeaendert) setEintraege(await loadKasse());
+    if (kasseGeaendert) await loadKasse().then(setEintraege).catch(() => {});
   }
 
   async function strafeLoeschen(logId: string) {
@@ -185,14 +187,20 @@ export function useKasse() {
   async function meineStrafenBegleichen() {
     const offen = strafen.filter((l) => l.memberId === activeMemberId && !l.beglichen);
     if (!activeMemberId || offen.length === 0) return;
-    await setStrafenBeglichen(offen, {
-      memberName: members.find((m) => m.id === activeMemberId)?.name,
-      kategorieLabel: (log) => strafKategorien.find((k) => k.id === log.kategorie)?.label,
-      actorMemberId: activeMemberId,
-    });
+    try {
+      await setStrafenBeglichen(offen, {
+        memberName: members.find((m) => m.id === activeMemberId)?.name,
+        kategorieLabel: (log) => strafKategorien.find((k) => k.id === log.kategorie)?.label,
+        actorMemberId: activeMemberId,
+      });
+    } catch (err) {
+      // Ein Teil kann schon gebucht sein: zeigen, was wirklich gilt.
+      await load().catch(() => {});
+      throw err;
+    }
     const ids = new Set(offen.map((l) => l.id));
     setStrafen((prev) => prev.map((l) => (ids.has(l.id) ? { ...l, beglichen: true } : l)));
-    setEintraege(await loadKasse());
+    await loadKasse().then(setEintraege).catch(() => {});
   }
 
   return {

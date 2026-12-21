@@ -6,7 +6,8 @@ import { FONT, RADIUS, TYPE, ThemeColors } from "../../constants/design";
 import { useColors, useThemedStyles } from "../../contexts/ThemeContext";
 import { useSession } from "../../contexts/SessionContext";
 import { TerminAbend } from "../../utils/useTerminAbend";
-import { agendaPunkte, agendaText } from "../../utils/agenda";
+import { agendaPunkte } from "../../utils/agenda";
+import { mitHinweis } from "../../utils/alert";
 import { displayName } from "../../utils/format";
 import { Avatar, Button, Card, PressableScale } from "../ui";
 
@@ -24,16 +25,28 @@ export function Agenda({ abend, einklappbar, enterIndex }: { abend: TerminAbend;
   const [neu, setNeu] = useState("");
   const [aufgeklappt, setAufgeklappt] = useState(!einklappbar);
 
-  function hinzufuegen() {
+  const [busy, setBusy] = useState(false);
+
+  async function hinzufuegen() {
     const text = neu.trim();
-    if (!text) return;
-    abend.agendaSpeichern(agendaText([...punkte, { text, von: activeMemberId ?? undefined }])).catch(() => {});
+    if (!text || busy) return;
+    setBusy(true);
+    const ok = await mitHinweis(() => abend.agendaAendern((p) => [...p, { text, von: activeMemberId ?? undefined }]));
+    setBusy(false);
+    if (!ok) return; // Text stehen lassen für den nächsten Versuch
     setNeu("");
     setOffen(false);
   }
 
-  function entfernen(i: number) {
-    abend.agendaSpeichern(agendaText(punkte.filter((_, k) => k !== i))).catch(() => {});
+  async function entfernen(i: number) {
+    if (busy) return;
+    const weg = punkte[i];
+    setBusy(true);
+    await mitHinweis(() => abend.agendaAendern((p) => {
+      const k = p.findIndex((x) => x.text === weg.text && x.von === weg.von);
+      return p.filter((_, j) => j !== k);
+    }));
+    setBusy(false);
   }
 
   const leer = punkte.length === 0;

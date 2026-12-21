@@ -1,4 +1,5 @@
 import { StammtischTermin } from "../types";
+import { uhrzeitAusText } from "./date";
 
 /**
  * In welcher Phase ist ein Termin? Wird aus der Uhrzeit berechnet, nicht
@@ -9,10 +10,10 @@ import { StammtischTermin } from "../types";
 export type TerminPhase = "vorher" | "live" | "danach";
 
 function amTag(iso: string, zeit: string): Date | null {
-  const m = zeit.match(/^(\d{1,2}):(\d{2})/);
-  if (!m) return null;
+  const z = uhrzeitAusText(zeit);
+  if (!z) return null;
   const d = new Date(`${iso}T00:00:00`);
-  d.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+  d.setHours(z.stunde, z.minute, 0, 0);
   return d;
 }
 
@@ -25,7 +26,9 @@ export function terminStart(t: StammtischTermin, stammtischzeit?: string): Date 
 
 /** Spätestes Ende ohne „Abend beenden": 4 Uhr am Morgen nach dem (letzten) Tag. */
 export function terminAutoEnde(t: StammtischTermin): Date {
-  const d = new Date(`${t.datumBis ?? t.datum}T00:00:00`);
+  // Liegt „bis“ vor dem Beginn (Altbestand nach dem Verschieben), zählt der Beginn.
+  const letzterTag = t.datumBis && t.datumBis > t.datum ? t.datumBis : t.datum;
+  const d = new Date(`${letzterTag}T00:00:00`);
   d.setDate(d.getDate() + 1);
   d.setHours(4, 0, 0, 0);
   return d;

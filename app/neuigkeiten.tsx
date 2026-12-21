@@ -46,7 +46,7 @@ export default function NeuigkeitenScreen() {
               <Text style={[styles.badgeText, { color: c.onMustard }]}>NEU</Text>
             </View>
           </View>
-          <Text style={styles.titel} accessibilityRole="header">Neu in 1.9</Text>
+          <Text style={styles.titel} accessibilityRole="header">Neu in 1.10</Text>
           <Text style={styles.text}>Der Abend geht noch schneller von der Hand. Das Wichtigste auf einen Blick:</Text>
         </Animated.View>
 

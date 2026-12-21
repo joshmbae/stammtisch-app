@@ -31,3 +31,22 @@ export function showAlert(title: string, message?: string, buttons?: AlertButton
     cancelBtn?.onPress?.();
   }
 }
+
+/**
+ * Führt eine Speicher-Aktion aus und sagt Bescheid, wenn sie scheitert –
+ * sonst sieht ein Tipp ohne Netz so aus, als hätte er geklappt.
+ * Rückgabe: ob es geklappt hat.
+ */
+export async function mitHinweis(
+  aktion: () => Promise<unknown>,
+  text = "Prüf deine Verbindung und versuch’s nochmal.",
+  titel = "Nicht gespeichert",
+): Promise<boolean> {
+  try {
+    await aktion();
+    return true;
+  } catch {
+    showAlert(titel, text);
+    return false;
+  }
+}
