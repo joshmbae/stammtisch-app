@@ -127,6 +127,7 @@ function ThemedApp() {
             <Stack.Screen name="strafen-kategorien" />
             <Stack.Screen name="einstellungen" />
             <Stack.Screen name="feed" />
+            <Stack.Screen name="feedback" />
             <Stack.Screen name="satzung" />
             <Stack.Screen name="spiele" />
             <Stack.Screen name="spiel/new" />

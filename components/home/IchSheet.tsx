@@ -77,6 +77,15 @@ export function IchSheet({ visible, onClose, member, offen }: {
           <Text style={[styles.zeileTitel, { flex: 1 }]}>Was ist neu</Text>
           <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
         </PressableScale>
+        <View style={[styles.trenner, { backgroundColor: c.border }]} />
+        <PressableScale onPress={() => gehe("/feedback")} scaleTo={0.98} style={styles.zeile} accessibilityLabel="Feedback geben: Fehler melden oder Idee schicken">
+          <IconSquircle emoji={SYMBOL.feedback} ton="blue" size={34} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.zeileTitel}>Feedback geben</Text>
+            <Text style={styles.muted} numberOfLines={1}>Fehler melden oder Idee schicken</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+        </PressableScale>
       </View>
     </Sheet>
   );

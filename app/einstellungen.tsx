@@ -414,6 +414,7 @@ export default function EinstellungenScreen() {
 
       <FormSection title="Hilfe">
         <ListGroup>
+          <ListRow title="Feedback geben" subtitle="Fehler melden oder Idee schicken" emoji={SYMBOL.feedback} ton="blue" onPress={() => router.push("/feedback")} />
           <ListRow title="Tutorial erneut ansehen" emoji={SYMBOL.tutorial} ton="green" onPress={() => router.push("/onboarding-intro?replay=1")} />
         </ListGroup>
       </FormSection>

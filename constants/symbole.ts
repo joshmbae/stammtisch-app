@@ -20,6 +20,7 @@ export const SYMBOL = {
   profilbild: "📸",
   abmelden: "🚪",
   tutorial: "🎬",
+  feedback: "💬",
   neu: "✨",
   navigation: "🧭",
   live: "⚡",
