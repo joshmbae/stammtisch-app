@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeinStammtisch – Dashboard</title>
+<style>
+/* Farben aus constants/design.ts (Kombi, hell und dunkel) */
+:root {
+  color-scheme: light dark;
+  --grund: light-dark(#F2EEE6, #121110);
+  --karte: light-dark(#FFFFFF, #1C1B19);
+  --getoent: light-dark(#EFEAE0, #262422);
+  --kante: light-dark(#E6E0D4, #33302C);
+  --text: light-dark(#1C1B19, #F2EEE6);
+  --text2: light-dark(#4F4A40, #C9C2B4);
+  --text3: light-dark(#6E685D, #A29B8D);
+  --blau: light-dark(#2D4F9E, #8AA5F0);
+  --auf-blau: light-dark(#FFFFFF, #121110);
+  --gruen-bg: light-dark(#E1EDE5, #1E3328); --gruen: light-dark(#24553F, #9FD3B5);
+  --senf-bg: light-dark(#F3E3B5, #3A2F14); --senf: light-dark(#6B5116, #EBC874);
+  --rot-bg: light-dark(#F6DCD3, #43241C); --rot: light-dark(#963F2C, #F0A591);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+main, header { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 24px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 0; }
+.leise { color: var(--text3); font-size: 13px; }
+.zeile { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.zeile > .rechts { margin-left: auto; }
+nav { display: flex; gap: 4px; margin: 16px 0 20px; border-bottom: 1px solid var(--kante); }
+nav button { border: 0; background: none; padding: 10px 14px; border-radius: 0; border-bottom: 2px solid transparent; color: var(--text2); }
+nav button[aria-current=page] { color: var(--text); border-color: var(--blau); font-weight: 600; }
+button, select, .knopf { font: inherit; font-size: 14px; color: var(--text); background: var(--karte); border: 1px solid var(--kante); border-radius: 8px; padding: 7px 12px; min-height: 36px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+button:hover, .knopf:hover { background: var(--getoent); }
+button.haupt { background: var(--blau); border-color: var(--blau); color: var(--auf-blau); }
+button[aria-pressed=true] { background: var(--text); color: var(--grund); border-color: var(--text); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
+label.haken { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+.karte { background: var(--karte); border: 1px solid var(--kante); border-radius: 12px; padding: 18px; }
+.raster { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); margin-bottom: 14px; }
+.kacheln { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 14px; }
+.wert { font-size: 32px; font-weight: 650; line-height: 1.2; margin: 4px 0; }
+.liste { list-style: none; margin: 10px 0 0; padding: 0; }
+.liste li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--kante); }
+.marke { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: var(--getoent); color: var(--text2); }
+.marke.gut { background: var(--gruen-bg); color: var(--gruen); }
+.marke.warn { background: var(--senf-bg); color: var(--senf); }
+.marke.rot { background: var(--rot-bg); color: var(--rot); }
+.hinweis { background: var(--senf-bg); color: var(--senf); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+svg { display: block; width: 100%; height: auto; margin-top: 12px; }
+svg text { fill: var(--text3); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg .zahl { fill: var(--text); font-weight: 600; }
+svg .name { fill: var(--text2); font-size: 13px; }
+svg .achse { stroke: var(--kante); }
+svg .balken { fill: var(--blau); }
+svg .laufend { opacity: .5; }
+svg g.treffer:hover .balken, svg g.treffer:focus .balken { filter: brightness(1.2); }
+svg g.treffer { outline: none; }
+#tipp { position: fixed; pointer-events: none; background: var(--text); color: var(--grund); border-radius: 8px; padding: 6px 10px; font-size: 13px; z-index: 5; max-width: 240px; }
+details { margin-top: 10px; font-size: 13px; }
+summary { cursor: pointer; color: var(--text3); }
+.breit { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 8px; border-top: 1px solid var(--kante); vertical-align: top; }
+th { border: 0; color: var(--text3); font-weight: 500; font-size: 13px; white-space: nowrap; }
+.r { text-align: right; font-variant-numeric: tabular-nums; }
+.name-zelle { min-width: 165px; font-weight: 600; }
+.name-zelle .leise { font-weight: 400; }
+.grund { min-width: 200px; color: var(--text2); }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.fb { margin-bottom: 12px; }
+.fb blockquote { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; }
+.fb .zeile { margin-top: 12px; }
+.schritte { padding-left: 20px; margin: 10px 0 0; }
+.schritte li { margin: 6px 0; }
+code { background: var(--getoent); border-radius: 5px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+#inhalt.laedt { opacity: .5; }
+#meldung { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--grund); padding: 10px 16px; border-radius: 10px; z-index: 6; }
+footer { max-width: 1160px; margin: 0 auto; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="zeile">
+    <h1>🍻 DeinStammtisch</h1>
+    <span class="leise" id="stand" role="status">Lädt …</span>
+    <span class="zeile rechts">
+      <label class="haken"><input type="checkbox" id="ohneEigene"> ohne die_hellen</label>
+      <select id="schema" aria-label="Datenbestand"><option value="public">Echte Nutzer</option><option value="dev">Testdaten (dev)</option></select>
+      <button id="neu">Aktualisieren</button>
+    </span>
+  </div>
+  <nav aria-label="Bereiche">
+    <button data-tab="ueberblick">Überblick</button>
+    <button data-tab="stammtische">Stammtische</button>
+    <button data-tab="feedback">Feedback</button>
+  </nav>
+</header>
+<main id="inhalt"></main>
+<footer class="leise" id="fuss"></footer>
+<div id="tipp" hidden></div>
+<div id="meldung" role="status" hidden></div>
+<script type="module" src="/seite.js"></script>
+</body>
+</html>
