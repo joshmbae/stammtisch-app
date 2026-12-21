@@ -95,6 +95,8 @@ export function ToggleRow({ title, subtitle, emoji, ton, value, onValueChange, d
         trackColor={{ false: c.borderDark, true: c.blue }}
         thumbColor="#FFFFFF"
         ios_backgroundColor={c.borderDark}
+        // React Native richtet den iOS-Schalter sonst oben aus (sichtbar bei zweizeiligem Text).
+        style={{ alignSelf: "center" }}
         // Web färbt den Knopf sonst in der Akzentfarbe ein.
         {...({ activeThumbColor: "#FFFFFF" } as object)}
         accessibilityLabel={title}

@@ -28,7 +28,7 @@ export default function EditMemberScreen() {
   useEffect(() => {
     loadVerordnung().then((v) => {
       if (v.rollenOptionen?.length) setRollenOptionen(v.rollenOptionen);
-    });
+    }).catch(() => {}); // Ohne Netz bleiben die Standard-Rollen.
     loadMembers().then((members) => {
       const m = members.find((x) => x.id === id);
       if (!m) { setLoading(false); return; }
@@ -36,6 +36,9 @@ export default function EditMemberScreen() {
       setPinHash(m.pinHash);
       setUntertitel([m.name, m.rollen.filter((r) => r !== "Mitglied").join(", ")].filter(Boolean).join(" · "));
       setLoading(false);
+    }).catch(() => {
+      showAlert("Fehler", "Das Profil konnte nicht geladen werden. Prüf deine Verbindung.");
+      router.back();
     });
   }, [id]);
 

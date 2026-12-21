@@ -46,6 +46,8 @@ export default function InlineDateTimePicker({
         maximumDate={maximumDate}
         is24Hour={is24Hour}
         onChange={handleChange}
+        // Sonst zeigt iOS englische Monatsnamen, weil die App keine deutsche Lokalisierung meldet.
+        {...(Platform.OS === "ios" ? { locale: "de-DE" } : {})}
         themeVariant={scheme}
       />
       {Platform.OS === "ios" && (

@@ -55,19 +55,26 @@ export function Agenda({ abend, einklappbar, enterIndex }: { abend: TerminAbend;
   return (
     <Card enterIndex={enterIndex} style={{ gap: 10, paddingVertical: einklappbar && !aufgeklappt ? 6 : undefined }}>
       <View style={styles.kopf}>
-        <PressableScale
-          onPress={einklappbar ? () => { setAufgeklappt((v) => !v); setOffen(false); } : undefined}
-          disabled={!einklappbar}
-          scaleTo={0.99}
-          style={styles.titelZeile}
-          accessibilityRole={einklappbar ? "button" : undefined}
-          accessibilityLabel={einklappbar ? `Agenda, ${anzahl || "nichts geplant"}` : undefined}
-          accessibilityState={einklappbar ? { expanded: aufgeklappt } : undefined}
-        >
-          <Text style={styles.kartenTitel} accessibilityRole="header">Agenda</Text>
-          <Text style={styles.meta} numberOfLines={1}>{anzahl || (einklappbar ? "nichts geplant" : "")}</Text>
-          {einklappbar ? <Ionicons name={aufgeklappt ? "chevron-up" : "chevron-down"} size={16} color={c.textMuted} style={{ marginLeft: 2 }} /> : null}
-        </PressableScale>
+        {einklappbar ? (
+          <PressableScale
+            onPress={() => { setAufgeklappt((v) => !v); setOffen(false); }}
+            scaleTo={0.99}
+            style={styles.titelZeile}
+            accessibilityRole="button"
+            accessibilityLabel={`Agenda, ${anzahl || "nichts geplant"}`}
+            accessibilityState={{ expanded: aufgeklappt }}
+          >
+            <Text style={styles.kartenTitel} accessibilityRole="header">Agenda</Text>
+            <Text style={styles.meta} numberOfLines={1}>{anzahl || "nichts geplant"}</Text>
+            <Ionicons name={aufgeklappt ? "chevron-up" : "chevron-down"} size={16} color={c.textMuted} style={{ marginLeft: 2 }} />
+          </PressableScale>
+        ) : (
+          // Kein Knopf: als gesperrter Knopf wäre die Überschrift ausgegraut.
+          <View style={styles.titelZeile}>
+            <Text style={styles.kartenTitel} accessibilityRole="header">Agenda</Text>
+            <Text style={styles.meta} numberOfLines={1}>{anzahl}</Text>
+          </View>
+        )}
         {aufgeklappt ? (
           <PressableScale onPress={() => setOffen((v) => !v)} style={styles.plusKnopf} accessibilityLabel="Agenda-Punkt hinzufügen" accessibilityState={{ expanded: offen }}>
             <Ionicons name={offen ? "close" : "add"} size={18} color={c.blue} />

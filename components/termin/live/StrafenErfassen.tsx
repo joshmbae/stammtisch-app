@@ -139,7 +139,8 @@ export function StrafenErfassen({ abend, dabei, andere, vorauswahl }: {
 
   return (
     <View style={{ gap: 12 }}>
-      {zuletzt ? (
+      {/* Schon im Verlauf zurückgenommen? Dann gibt es nichts mehr rückgängig zu machen. */}
+      {zuletzt && alleHeute.some((l) => l.id === zuletzt.log.id) ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={styles.toast} accessibilityLiveRegion="polite">
           <Ionicons name="checkmark-circle" size={18} color={c.success} />
           <Text style={styles.toastText} numberOfLines={1}>{zuletzt.text}</Text>

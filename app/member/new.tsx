@@ -34,7 +34,7 @@ export default function NewMemberScreen() {
   useEffect(() => {
     loadVerordnung().then((v) => {
       if (v.rollenOptionen?.length) setRollenOptionen(v.rollenOptionen);
-    });
+    }).catch(() => {}); // Ohne Netz bleiben die Standard-Rollen.
   }, []);
 
   function pinUmschalten(an: boolean) {
