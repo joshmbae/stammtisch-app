@@ -56,3 +56,6 @@ store-assets/
 
 # Lokale Notizen mit Test-Zugangsdaten (nicht ins Repo, nicht in EAS-Builds)
 supabase/seed/test-stammtisch.md
+
+# Momentaufnahmen des Dashboards enthalten echte Gruppennamen
+dashboard/*.local.html
