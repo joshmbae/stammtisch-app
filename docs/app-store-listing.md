@@ -273,22 +273,24 @@ eas submit --platform all --latest
 weil das Konto noch keinen Produktionszugriff hat (siehe unten). Nach der Freigabe
 wieder `production` eintragen.
 
-## Geschlossener Test → Produktionszugriff (Stand 20.11.2026: läuft)
+## Geschlossener Test → Produktionszugriff (Stand 23.12.2026: läuft, noch weniger als 12 Tester)
 
 Google verlangt bei privaten Entwicklerkonten (angelegt nach dem 13.11.2023) vor der
 ersten öffentlichen Version: **mindestens 12 Tester, 14 Tage am Stück** im geschlossenen
 Test, danach Produktionszugriff beantragen.
 
-1. **Tester-Liste anlegen:** Play Console → Testen und veröffentlichen → Testen →
-   **Geschlossener Test** → Track „Alpha“ (bzw. „Closed testing“) → Tab **Tester** →
-   „E-Mail-Liste erstellen“, z. B. „Stammtisch-Tester“. Dort die **Google-Konto-Adressen**
-   (Gmail o. ä., mit der jeweils der Play Store läuft) eintragen. Lieber 15–20 als genau
-   12: Wer sich zwischendurch abmeldet, zählt nicht mehr, und die 14 Tage beginnen erst,
-   wenn 12 gleichzeitig dabei sind.
-   *Datenschutz:* Die Adressen nur in der Play Console pflegen, nicht im Repo oder in Notizen
-   sammeln; die Tester vorher fragen.
+1. **Tester über eine Google-Gruppe** (statt einzelne Adressen einzusammeln):
+   <https://groups.google.com> → „Gruppe erstellen“, z. B. „DeinStammtisch Test“ →
+   Beitritt: „Jeder im Web kann beitreten“; Mitgliederliste sehen: **nur Inhaber** (sonst sehen
+   Tester die Adressen der anderen); Beiträge schreiben: nur Inhaber. Dann Play Console →
+   Testen und veröffentlichen → Testen → **Geschlossener Test** → Track „Alpha“ → Tab
+   **Tester** → „Google Groups“ → Gruppenadresse eintragen → speichern.
+   Lieber 15–20 als genau 12: Wer sich zwischendurch abmeldet, zählt nicht mehr, und die
+   14 Tage zählen erst, wenn 12 gleichzeitig dabei sind.
+   **Vorsicht:** Wer noch im *internen* Test angemeldet ist, bekommt den geschlossenen nicht
+   und muss sich dort erst abmelden.
 2. **Release erstellen:** im selben Track „Neuen Release erstellen“ → die `.aab` hochladen
-   (1.10.0, versionCode 11) → Versionshinweise aus `docs/release-notes-1.10.0.txt` →
+   (aktuell 1.11.0, versionCode 13) → Versionshinweise aus `docs/release-notes-1.11.0.txt` →
    „Roll-out für geschlossenen Test starten“. Die erste Prüfung kann ein paar Tage dauern.
 3. **Feedback-Kanal** angeben (Pflichtfeld im Track): E-Mail-Adresse oder Link, z. B. die
    Support-Seite.
@@ -308,14 +310,15 @@ in den Alpha-Track gehen; die Tester bekommen sie als Update.
 
 ### Einladungstext für Tester (WhatsApp)
 ```
-Hi! Unsere Stammtisch-App „DeinStammtisch“ soll in den Play Store. Google will vorher, dass mindestens 12 Leute sie 14 Tage lang testen – hilfst du mit? 🍻
+Hi! Ich brauche kurz deine Hilfe 🍻 Unsere Stammtisch-App „DeinStammtisch“ soll in den Play Store. Google verlangt vorher 12 Leute mit Android, die sie 14 Tage lang testen. Dauert 2 Minuten:
 
-1. Schick mir die E-Mail-Adresse deines Google-Kontos (die vom Play Store).
-2. Wenn ich dich eingetragen habe, öffne diesen Link und tipp auf „Tester werden“:
+1. Der Gruppe beitreten (mit dem Google-Konto von deinem Handy):
+[GRUPPEN-LINK]
+2. Hier auf „Tester werden“ tippen:
 [OPT-IN-LINK]
-3. Dann die App über den Link im Play Store installieren.
+3. Die App über den Link auf dieser Seite installieren und einmal öffnen.
 
-Wichtig: Bitte 14 Tage nicht abmelden und die App ab und zu öffnen. Danach ist sie für alle im Store. Danke! 🙏
+Bitte mindestens 14 Tage angemeldet bleiben und ab und zu reinschauen. Danke! 🙏
 ```
 
 **Achtung bei der allerersten Veröffentlichung:** Die Google-API darf keinen
