@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useIsFocused } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import { TYPE, ThemeColors } from "../../constants/design";
 import { useColors, useThemedStyles } from "../../contexts/ThemeContext";
@@ -42,6 +43,9 @@ export default function TerminScreen() {
   const now = useNow(1000);
   const [ansicht, setAnsicht] = useState<TerminPhase | null>(null);
   const [bearbeiten, setBearbeiten] = useState(false);
+  const fokus = useIsFocused();
+  /** Das farbige Band steht noch hinter der Statusleiste (nicht weggescrollt). */
+  const [bandOben, setBandOben] = useState(true);
 
   // Abend gestartet, beendet oder verlegt: wieder der Phase folgen statt im alten Reiter zu bleiben.
   useEffect(() => { setAnsicht(null); }, [abend.termin?.startedAt, abend.termin?.endedAt]);
@@ -88,6 +92,8 @@ export default function TerminScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(e) => setBandOben(e.nativeEvent.contentOffset.y < 110)}
           refreshControl={<RefreshControl refreshing={abend.refreshing} onRefresh={abend.onRefresh} tintColor={c.textMuted} />}
         >
           <PhotoBand
@@ -102,6 +108,7 @@ export default function TerminScreen() {
             live={phase === "live" && zeige === "live" ? { start: start ?? now, now } : undefined}
             motiv={{ flaeche: zeige === "danach" ? "senf" : termin.art === "stammtisch" ? "blau" : "event" }}
             phasen={{ phase, ansicht: zeige, onChange: setAnsicht }}
+            statusLeiste={fokus && bandOben}
           />
           <OfflineBanner />
           <View style={styles.inhalt}>

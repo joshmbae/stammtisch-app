@@ -8,7 +8,9 @@ import { FONT, MAX_FONT_SCALE, RADIUS, TYPE, ThemeColors } from "../../constants
 import { useColors, useThemedStyles } from "../../contexts/ThemeContext";
 import { TerminAbend } from "../../utils/useTerminAbend";
 import { abendStats } from "../../utils/abendStats";
+import { adminRechte } from "../../utils/useAdmin";
 import { Agenda } from "./Agenda";
+import { ZusagenSheet } from "./ZusagenSheet";
 import { formatWochentagDatum } from "../../utils/date";
 import { displayName } from "../../utils/format";
 import { sendErinnerungPush } from "../../utils/push";
@@ -165,6 +167,12 @@ function WerKommt({ abend, start }: { abend: TerminAbend; start: Date | null }) 
   const [erinnert, setErinnert] = useState<string[]>([]);
   const zuProfil = (m: MemberProfile) => router.push(`/member/${m.id}`);
   const [sendet, setSendet] = useState<string | null>(null);
+  // Nicht jede:r hat die App: Admins (ohne Admin alle) tragen Antworten für andere ein.
+  const andere = mitglieder
+    .filter((m) => m.id !== abend.activeMemberId)
+    .sort((a, b) => displayName(a).localeCompare(displayName(b), "de"));
+  const darfEintragen = !!abend.activeMemberId && andere.length > 0 && adminRechte(abend.members, abend.activeMemberId).darf;
+  const [eintragen, setEintragen] = useState(false);
 
   /**
    * Per Push direkt aufs Handy der Person. Hat sie kein Gerät mit erlaubten
@@ -198,14 +206,14 @@ function WerKommt({ abend, start }: { abend: TerminAbend; start: Date | null }) 
     const name = displayName(m);
     showAlert(
       `${name} bekommt keine Mitteilung`,
-      `Auf dem Handy von ${name} sind Mitteilungen der App aus oder wurden nie erlaubt. Stattdessen eine Nachricht schicken, z. B. per WhatsApp?`,
+      `${name} hat die App nicht oder keine Mitteilungen erlaubt. Stattdessen eine Nachricht schicken, z. B. per WhatsApp?`,
       [
         { text: "Abbrechen", style: "cancel" },
         {
           text: "Nachricht schicken",
           onPress: async () => {
             try {
-              const r = await Share.share({ message: `Servus ${name}, bist du am ${wann} dabei (${was})? Sag kurz in der App zu oder ab.` });
+              const r = await Share.share({ message: `Servus ${name}, bist du am ${wann} dabei (${was})? ${darfEintragen ? "Sag in der App zu oder ab – oder gib mir kurz Bescheid, dann trag ich dich ein." : "Sag kurz in der App zu oder ab."}` });
               if (r.action !== Share.dismissedAction) setErinnert((prev) => [...prev, m.id]);
             } catch { /* Teilen abgebrochen oder nicht verfügbar */ }
           },
@@ -225,6 +233,13 @@ function WerKommt({ abend, start }: { abend: TerminAbend; start: Date | null }) 
         <View style={{ flex: abgesagt.length / n, backgroundColor: c.borderDark }} />
         <View style={{ flex: offen.length / n }} />
       </View>
+
+      {darfEintragen ? (
+        <>
+          <Button label="Für andere eintragen" icon="create-outline" colors={{ bg: c.blueBg, fg: c.blue }} onPress={() => setEintragen(true)} />
+          <ZusagenSheet visible={eintragen} abend={abend} mitglieder={andere} onClose={() => setEintragen(false)} />
+        </>
+      ) : null}
 
       {dabei.length > 0 ? (
         <>

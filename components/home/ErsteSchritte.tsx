@@ -7,6 +7,7 @@ import { MemberProfile, StammtischTermin, StammtischVerordnung } from "../../typ
 import { FONT, RADIUS, TYPE, ThemeColors } from "../../constants/design";
 import { useColors, useThemedStyles } from "../../contexts/ThemeContext";
 import { getStammtischId } from "../../utils/storage";
+import { showAlert } from "../../utils/alert";
 import { rundeEinladen } from "../../utils/einladen";
 import { SYMBOL } from "../../constants/symbole";
 import { useStrafenAktiv } from "../../utils/strafenSchalter";
@@ -82,9 +83,14 @@ export function ErsteSchritte({ verordnung, members, termine, ich }: {
     },
     {
       key: "einladen", emoji: SYMBOL.rollen, ton: "green",
-      titel: "Runde einladen", text: "Einladung mit Code per WhatsApp & Co.",
+      titel: "Runde zusammenholen", text: "Einladen oder selbst anlegen – auch ohne App",
       erledigt: members.length >= 2,
-      los: () => rundeEinladen(name),
+      // Hürde am Anfang: Es müssen nicht alle die App laden, einer kann für alle eintragen.
+      los: () => showAlert("Wer gehört dazu?", "Schick eine Einladung mit Code – oder leg die anderen selbst an. Wer die App nicht hat, für den sagst du beim Termin zu oder ab.", [
+        { text: "Einladung schicken", onPress: () => rundeEinladen(name) },
+        { text: "Selbst anlegen", onPress: () => router.push("/member/new") },
+        { text: "Abbrechen", style: "cancel" },
+      ]),
     },
     {
       key: "termin", emoji: SYMBOL.termin, ton: "blue",

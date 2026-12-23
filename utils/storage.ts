@@ -1371,22 +1371,29 @@ export async function setRsvpStatus(
   status: "ja" | "nein" | null,
   grund?: string
 ): Promise<void> {
+  await setRsvpStatusMehrere(terminId, [{ memberId, status, grund }]);
+}
+
+/** Mehrere Zu-/Absagen in einem Schreibvorgang, auf dem frischen Stand; alle anderen Antworten bleiben. */
+export async function setRsvpStatusMehrere(
+  terminId: string,
+  aenderungen: { memberId: string; status: "ja" | "nein" | null; grund?: string }[]
+): Promise<void> {
   const { data, error } = await supabase
     .from("termine")
     .select("anwesenheit, absagen, absage_gruende")
     .eq("id", terminId)
     .single();
   if (error) throw error;
-  const anwesenheit: string[] = (data.anwesenheit ?? []).filter((id: string) => id !== memberId);
-  const absagen: string[] = (data.absagen ?? []).filter((id: string) => id !== memberId);
+  const betroffen = new Set(aenderungen.map((a) => a.memberId));
+  const anwesenheit: string[] = (data.anwesenheit ?? []).filter((id: string) => !betroffen.has(id));
+  const absagen: string[] = (data.absagen ?? []).filter((id: string) => !betroffen.has(id));
   const absageGruende: Record<string, string> = { ...(data.absage_gruende ?? {}) };
-  if (status === "ja") anwesenheit.push(memberId);
-  if (status === "nein") {
-    absagen.push(memberId);
-    if (grund?.trim()) absageGruende[memberId] = grund.trim();
+  for (const { memberId, status, grund } of aenderungen) {
+    if (status === "ja") anwesenheit.push(memberId);
+    if (status === "nein") absagen.push(memberId);
+    if (status === "nein" && grund?.trim()) absageGruende[memberId] = grund.trim();
     else delete absageGruende[memberId];
-  } else {
-    delete absageGruende[memberId];
   }
   await updateTermin(terminId, { anwesenheit, absagen, absageGruende });
 }
@@ -1425,9 +1432,9 @@ export function rowToActivity(row: any): ActivityLogEntry {
  * eigentlichen Aktion. Ein Fehler hier ließe eine gespeicherte Strafe oder
  * Buchung wie gescheitert aussehen – und sie würde doppelt eingetragen.
  */
-export async function logActivity(entry: ActivityEingabe): Promise<void> {
+export async function logActivity(entry: ActivityEingabe, opts: { ohnePush?: boolean } = {}): Promise<void> {
   try {
-    await schreibeActivity(entry);
+    await schreibeActivity(entry, !!opts.ohnePush);
   } catch (e) {
     console.warn("Chronik-Eintrag fehlgeschlagen:", e);
   }
@@ -1442,7 +1449,7 @@ interface ActivityEingabe {
   meta?: Record<string, unknown>;
 }
 
-async function schreibeActivity(entry: ActivityEingabe): Promise<void> {
+async function schreibeActivity(entry: ActivityEingabe, ohnePush: boolean): Promise<void> {
   const stammtischId = await getStammtischId();
   const row = {
     id: nextId(),
@@ -1458,7 +1465,7 @@ async function schreibeActivity(entry: ActivityEingabe): Promise<void> {
   const { error } = await supabase.from("activity_log").insert(row);
   if (error) throw error;
   const activity = rowToActivity(row);
-  sendActivityPush(stammtischId, activity);
+  if (!ohnePush) sendActivityPush(stammtischId, activity);
 }
 
 export async function loadActivityFeed(limitCount = 100): Promise<ActivityLogEntry[]> {

@@ -39,6 +39,7 @@ import {
   saveAgenda,
   setAnwesenheitAll,
   setRsvpStatus,
+  setRsvpStatusMehrere,
   toggleAnwesenheit,
   updateTermin,
   uploadTerminBild,
@@ -47,7 +48,9 @@ import { supabase } from "./supabase";
 import { dedupeInsert, patchById, removeByIdEverywhere, subscribeToTerminChanges } from "./realtime";
 import { setStrafeBeglichen, setStrafenBeglichen } from "./strafenActions";
 import { AgendaPunkt, agendaPunkte, agendaText as alsAgendaText } from "./agenda";
-import { plusTage, tageZwischen, toLocalIsoDate } from "./date";
+import { formatWochentagDatum, plusTage, tageZwischen, toLocalIsoDate } from "./date";
+import { displayName } from "./format";
+import { sendErinnerungPush } from "./push";
 import { terminPhase } from "./terminPhase";
 import { useScreenLoad } from "./useScreenLoad";
 import { useSession } from "../contexts/SessionContext";
@@ -220,6 +223,37 @@ export function useTerminAbend(id: string) {
         actionType: status === "ja" ? "termin_zusage" : "termin_absage",
         terminId: termin.id,
         meta: { terminDatum: termin.datum, terminTitel: termin.titel, terminArt: termin.art },
+      });
+    }
+  }
+
+  /**
+   * Zu-/Absagen für andere (Admin, siehe ZusagenSheet). In der Chronik steht
+   * jede Antwort mit „eingetragen von“; eine Mitteilung bekommt nur die
+   * betroffene Person – sonst klingelte es bei allen einmal pro Eintrag.
+   */
+  async function rsvpFuerAndere(aenderungen: { memberId: string; status: RsvpStatus }[]) {
+    if (!termin || !activeMemberId || aenderungen.length === 0) return;
+    await setRsvpStatusMehrere(termin.id, aenderungen);
+    // Gespeichert ist es ab hier; scheitert nur das Nachladen, ist das kein Fehler der Eingabe.
+    await frischerTermin().catch(() => {});
+    const ich = members.find((m) => m.id === activeMemberId);
+    const was = termin.titel ?? (termin.art === "stammtisch" ? "Stammtisch" : "Veranstaltung");
+    for (const { memberId, status } of aenderungen) {
+      if (!status) continue;
+      await logActivity({
+        actorMemberId: activeMemberId,
+        subjectMemberId: memberId,
+        actionType: status === "ja" ? "termin_zusage" : "termin_absage",
+        terminId: termin.id,
+        meta: { terminDatum: termin.datum, terminTitel: termin.titel, terminArt: termin.art },
+      }, { ohnePush: true });
+      sendErinnerungPush(memberId, {
+        title: `${ich ? displayName(ich) : "Die Runde"} hat für dich ${status === "ja" ? "zugesagt" : "abgesagt"}`,
+        body: `${was} am ${formatWochentagDatum(new Date(`${termin.datum}T00:00:00`))}. Stimmt nicht? Dann ändere es in der App.`,
+        subtitle: verordnung.name || undefined,
+        url: `/termin/${termin.id}`,
+        terminId: termin.id,
       });
     }
   }
@@ -530,7 +564,7 @@ export function useTerminAbend(id: string) {
     termin, members, verordnung, protokoll, agendaText, strafKategorien,
     verspätungMap, strafMap, spielLogMap, aktivesSpiel, ereignisTypen, uploadingBild, rechnung,
     strichliste, strichEintraege, strichLogMap, strichEintragen, strichLöschen,
-    rsvp, anwesenheitUmschalten, anwesenheitSetzen, alleAnwesend, verspätungEintragen, verspätungLöschen,
+    rsvp, rsvpFuerAndere, anwesenheitUmschalten, anwesenheitSetzen, alleAnwesend, verspätungEintragen, verspätungLöschen,
     spielEreignisEintragen, spielEreignisLöschen,
     strafeEintragen, strafeBeglichenUmschalten, strafeLöschen, meineStrafenBegleichen,
     bildHochladen, bildEntfernen, speichern, löschen, agendaAendern, abendStarten, abendBeenden,

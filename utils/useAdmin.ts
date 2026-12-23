@@ -24,6 +24,14 @@ export function nurAdminText(admins: MemberProfile[]): string {
   return `Das kann nur ein Admin${admins.length ? `: ${admins.map(displayName).join(", ")}` : ""}.`;
 }
 
+/** Wie `useAdmin`, für Screens, die die Mitglieder schon geladen haben. */
+export function adminRechte(members: MemberProfile[], activeMemberId?: string | null) {
+  const admins = members.filter((m) => m.istAdmin);
+  const gibtAdmins = admins.length > 0;
+  const istAdmin = !!activeMemberId && admins.some((m) => m.id === activeMemberId);
+  return { admins, gibtAdmins, istAdmin, darf: istAdmin || !gibtAdmins };
+}
+
 /**
  * Admin-Rechte pro Stammtisch (Stufe 1): nur in der App geprüft, weil das
  * Gerät noch nicht fest mit einem Profil verbunden ist. Admins sind mit PIN
@@ -39,10 +47,7 @@ export function useAdmin(): AdminStatus {
   }, []);
   useFocusEffect(useCallback(() => { neuLaden(); }, [neuLaden, activeMemberId]));
 
-  const admins = members.filter((m) => m.istAdmin);
-  const gibtAdmins = admins.length > 0;
-  const istAdmin = !!activeMemberId && admins.some((m) => m.id === activeMemberId);
-  const darf = istAdmin || !gibtAdmins;
+  const { admins, gibtAdmins, istAdmin, darf } = adminRechte(members, activeMemberId);
 
   const nurAdmin = (aktion: () => void) => {
     if (darf) aktion();

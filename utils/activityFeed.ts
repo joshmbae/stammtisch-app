@@ -174,11 +174,13 @@ export function renderActivity(
       return {
         emoji: "✅",
         text: `${subjectName} hat für ${terminBezeichnung(meta)} zugesagt`,
+        actorText: eingetragenVon,
       };
     case "termin_absage":
       return {
         emoji: "❌",
         text: `${subjectName} hat für ${terminBezeichnung(meta)} abgesagt`,
+        actorText: eingetragenVon,
       };
     case "termin_erstellt": {
       // Serientermine erzeugen bewusst nur einen Eintrag für die ganze Serie

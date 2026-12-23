@@ -299,7 +299,7 @@ export function MitgliedFormular({ form: f, rollenOptionen, pinVorhanden, onPinU
         ) : null}
         <ToggleRow
           title="Admin"
-          subtitle={f.istAdmin ? "Darf Einstellungen ändern, Ranglisten umdrehen und Profile löschen" : "Admins ändern Einstellungen, Ranglisten und Profile anderer"}
+          subtitle={f.istAdmin ? "Darf Einstellungen ändern, für andere zusagen, Ranglisten umdrehen und Profile löschen" : "Admins ändern Einstellungen und sagen für andere zu oder ab"}
           emoji={SYMBOL.krone}
           ton="mustard"
           value={f.istAdmin}

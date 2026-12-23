@@ -25,6 +25,8 @@ interface Props {
   motiv: { flaeche: "blau" | "senf" | "event" };
   /** Vorher › Live › Danach über dem Titel. */
   phasen: Phasen;
+  /** Uhrzeit & Akku passend zum Band färben – nur solange es zu sehen ist, sonst stünden sie weiß auf hellem Grund. */
+  statusLeiste: boolean;
 }
 
 const FOTO_HOEHE = 200;
@@ -37,7 +39,7 @@ const MOTIV_HOEHE = 124;
  * Titel und Datum stehen immer hier, damit der Rahmen in allen Phasen gleich
  * bleibt.
  */
-export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onRemove, onBack, onEdit, live, motiv, phasen }: Props) {
+export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onRemove, onBack, onEdit, live, motiv, phasen, statusLeiste }: Props) {
   const c = useColors();
   const { scheme } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -105,7 +107,7 @@ export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onR
   if (live && bildUrl) {
     return (
       <View style={[styles.liveFoto, { height: FOTO_HOEHE + insets.top, borderBottomColor: c.live }]}>
-        <StatusBar style="light" />
+        {statusLeiste ? <StatusBar style="light" /> : null}
         <PressableScale onPress={() => setGross(true)} scaleTo={1} style={StyleSheet.absoluteFill} accessibilityLabel="Foto groß ansehen">
           <Image source={{ uri: bildUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <Scrim top={0.45} bottom={0.85} />
@@ -144,7 +146,7 @@ export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onR
     const dunkel = c.isDark;
     return (
       <View style={[styles.liveBand, { paddingTop: insets.top + 8, backgroundColor: c.live, borderBottomColor: c.liveEdge }]}>
-        <StatusBar style="light" />
+        {statusLeiste ? <StatusBar style="light" /> : null}
         <View style={[styles.liveRing, { borderColor: "rgba(255,255,255,0.07)" }]} pointerEvents="none" />
         <View style={styles.liveKnoepfe}>
           <PressableScale onPress={onBack} style={[styles.rund, dunkel && styles.rundDunkel]} accessibilityLabel="Zurück" hitSlop={6}>
@@ -179,7 +181,7 @@ export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onR
   if (bildUrl) {
     return (
       <View style={{ height: FOTO_HOEHE + insets.top, backgroundColor: c.textDark }}>
-        <StatusBar style="light" />
+        {statusLeiste ? <StatusBar style="light" /> : null}
         <PressableScale onPress={() => setGross(true)} scaleTo={1} style={StyleSheet.absoluteFill} accessibilityLabel="Foto groß ansehen">
           <Image source={{ uri: bildUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <Scrim top={0.45} bottom={0.8} />
@@ -214,7 +216,7 @@ export function PhotoBand({ titel, untertitel, bildUrl, uploading, onUpload, onR
   const hellerText = farbig || dunkel;
   return (
     <View style={[styles.motiv, { height: MOTIV_HOEHE + insets.top, backgroundColor: flaeche.bg, borderBottomColor: flaeche.kante }]}>
-      <StatusBar style={hellerText ? "light" : "dark"} />
+      {statusLeiste ? <StatusBar style={hellerText ? "light" : "dark"} /> : null}
       <View style={[styles.motivRing, { borderColor: flaeche.ring }]} pointerEvents="none" />
       <View style={[styles.knopfZeile, { top: insets.top + 8 }]} pointerEvents="box-none">
         <PressableScale onPress={onBack} style={[styles.rund, styles.rundGlasMotiv]} accessibilityLabel="Zurück" hitSlop={6}>
