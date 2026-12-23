@@ -1,12 +1,12 @@
 import { Share } from "react-native";
-import { APP_STORE_URL, PLAY_STORE_URL } from "../constants/store";
+import { ANDROID_URL, APP_STORE_URL } from "../constants/store";
 import { loadEinladungscode } from "./storage";
 
-/** „App laden“ mit den Links, die es wirklich gibt. */
+/** „App laden“ mit den Links für beide Systeme. */
 const appLaden = [
   "App laden:",
   `iPhone: ${APP_STORE_URL}`,
-  PLAY_STORE_URL ? `Android: ${PLAY_STORE_URL}` : "Android: bald im Play Store – bis dahin können wir dich eintragen",
+  `Android (noch Testphase): ${ANDROID_URL}`,
 ];
 
 /**
