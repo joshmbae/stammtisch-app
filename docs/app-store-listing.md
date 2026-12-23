@@ -151,13 +151,15 @@ Alle erfassten Daten: **mit der Identität verknüpft = Ja**, **Tracking = Nein*
 | Sonstige Daten → Sonstige Datentypen | Geburtsdatum, Beruf, Lieblingsgetränk (freiwillige Profilfelder) |
 | Finanzinformationen → Sonstige Finanzinfos | Optional: Beträge in Kasse/Strafen sind interne Buchführung, keine Zahlungsdaten. Konservativ angeben ist unkritisch |
 
-**Vor dem Release von 1.11** diese beiden Datentypen in App Store Connect ergänzen und in der Play Console unter „Datensicherheit“ entsprechend angeben (E-Mail-Adresse, optional; Nachricht an den Entwickler, optional).
+**Erledigt am 23.12.2026:** beide Datentypen in App Store Connect veröffentlicht, Name und Fotos auf „mit der Identität verknüpft“ korrigiert. In der Play Console unter „Datensicherheit“ gehören sie ebenfalls angegeben (E-Mail-Adresse, optional; Nachricht an den Entwickler, optional).
 
 **Nicht erfasst:** Telefon, Standort, Kontakte, Browserverlauf, Nutzungsdaten/Analytics, Diagnosedaten, Zahlungsdaten.
 
-## 5. Screenshots — für 1.9.0 die Live-Bilder erneuern
+## 5. Screenshots — Stand 1.11.0 (23.12.2026)
 
-Für 1.9.0 haben sich vor allem der Live-Abend (Phasen oben, Tab „Heute“, Strafenkatalog als Kacheln) und die Home-Live-Karte geändert. Bild 2 neu aufnehmen; die übrigen 1.8.0-Bilder können bleiben, wenn sie das aktuelle Design zeigen. Aufnehmen im Simulator (iPhone 16/17 Pro Max = 6,9", 1320 × 2868) gegen den Demo-Stammtisch, Statusleiste auf 9:41, erfundene Namen und Beträge. Ablage lokal in `store-assets/iphone-6.9/` (nicht im Repo).
+Acht Bilder im aktuellen Design, aufgenommen im Simulator iPhone 17 Pro (6,3", 1206 × 2622; Apple nutzt sie für alle iPhone-Größen) gegen den Demo-Stammtisch im dev-Schema, Statusleiste auf 9:41. Als JPEG hochladen (kein Alphakanal). Ablage lokal in `store-assets/iphone-6.3/` (nicht im Repo). Reihenfolge: Home, Live, Zusagen, Schocken, Kasse, Tabelle, Termine, Home dunkel.
+
+**Demo-Stammtisch in `public` vor jeder Einreichung auffrischen:** Der laufende Abend (`demo-live`) endet mit `datum_bis` (zuletzt 06.01.2027), der nächste Termin (`demo-t13`) ist am 14.01.2027. Sind beide vorbei, sehen die Prüfer keinen Live-Abend.
 
 **iPad:** `supportsTablet` ist ab 1.8.0 aus. Es werden keine iPad-Screenshots mehr gebraucht; die App läuft auf dem iPad im iPhone-Modus.
 
