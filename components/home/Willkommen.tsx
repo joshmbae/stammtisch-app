@@ -1,27 +1,21 @@
 import React, { useCallback, useState } from "react";
 import { Linking, Platform } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { MemberProfile, StammtischTermin } from "../../types";
-import { getStammtischId } from "../../utils/storage";
 import { registerForPushNotifications } from "../../utils/push";
 import { formatWochentagDatum, toLocalIsoDate } from "../../utils/date";
 import { SYMBOL } from "../../constants/symbole";
-import { ChecklistenKarte, Schritt } from "./ErsteSchritte";
+import { ChecklistenKarte, useChecklistenStand } from "./ErsteSchritte";
 
 /** So lange nach dem Anlegen des Profils erscheint die Liste – danach ist man angekommen. */
 const TAGE = 21;
-
-async function schluessel(memberId: string): Promise<string> {
-  return `st_willkommen_${await getStammtischId()}_${memberId}`;
-}
 
 /**
  * Für alle, die einer Runde beitreten (nicht die Gründer, die haben „Erste
  * Schritte“): was man als Erstes tun kann. Profilbild, Geburtstag, beim
  * nächsten Termin antworten und – auf dem iPhone – Mitteilungen erlauben.
- * Hakt sich von selbst ab, lässt sich ausblenden und verschwindet nach drei
+ * Antippen hakt ab (oder es ist schon erledigt), lässt sich ausblenden und verschwindet nach drei
  * Wochen oder wenn alles erledigt ist.
  */
 export function Willkommen({ ich, members, termine, stammtischName }: {
@@ -30,17 +24,13 @@ export function Willkommen({ ich, members, termine, stammtischName }: {
   termine: StammtischTermin[];
   stammtischName: string;
 }) {
-  const [aus, setAus] = useState<boolean | null>(null);
+  const { stand, ausblenden, abhaken } = useChecklistenStand((id) => `st_willkommen_${id}_${ich?.id}`, ich?.id);
   const [mitteilungen, setMitteilungen] = useState<"an" | "aus" | "frag" | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       if (!ich) return;
       let aktiv = true;
-      schluessel(ich.id)
-        .then((k) => AsyncStorage.getItem(k))
-        .then((v) => { if (aktiv) setAus(v === "aus"); })
-        .catch(() => { if (aktiv) setAus(false); });
       // Beim Zurückkommen (z. B. aus den iOS-Einstellungen) neu prüfen.
       if (Platform.OS === "ios") {
         Notifications.getPermissionsAsync()
@@ -51,7 +41,7 @@ export function Willkommen({ ich, members, termine, stammtischName }: {
     }, [ich?.id])
   );
 
-  if (!ich || aus !== false) return null;
+  if (!ich || !stand || stand.aus) return null;
   // Gründer und Admins richten ein (Erste Schritte); ohne Admin ist das noch jede:r.
   if (ich.istAdmin || !members.some((m) => m.istAdmin)) return null;
   const alter = (Date.now() - new Date(ich.createdAt).getTime()) / 86_400_000;
@@ -73,7 +63,7 @@ export function Willkommen({ ich, members, termine, stammtischName }: {
     if (p?.status === "granted" && ich) registerForPushNotifications(ich.id);
   }
 
-  const schritte: Schritt[] = [
+  const schritte = abhaken([
     {
       key: "foto", emoji: SYMBOL.profilbild, ton: "blue",
       titel: "Profilbild hinzufügen", text: "Damit dich alle auf einen Blick erkennen",
@@ -99,17 +89,14 @@ export function Willkommen({ ich, members, termine, stammtischName }: {
       erledigt: mitteilungen === "an",
       los: mitteilungenErlauben,
     }] : []),
-  ];
+  ]);
   if (schritte.every((s) => s.erledigt)) return null;
 
   return (
     <ChecklistenKarte
       titel="Willkommen in der Runde"
       schritte={schritte}
-      onAus={() => {
-        setAus(true);
-        schluessel(ich.id).then((k) => AsyncStorage.setItem(k, "aus")).catch(() => {});
-      }}
+      onAus={ausblenden}
     />
   );
 }

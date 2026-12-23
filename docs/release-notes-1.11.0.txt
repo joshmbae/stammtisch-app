@@ -1,5 +1,8 @@
 🍻 *DeinStammtisch 1.11 ist da!*
 
+👥 *Auch ohne App dabei*
+Nicht alle wollen die App laden? Kein Problem: Admins tragen beim Termin unter „Für andere eintragen“ Zu- und Absagen für alle ein. So reicht es, wenn einer die Runde verwaltet.
+
 💬 *Neu: Feedback geben*
 Idee, Wunsch oder Fehler gefunden? Auf Home dein Profilbild antippen → „Feedback geben“ → schreiben, senden, fertig. Dein Name geht nur mit, wenn du das willst. Möchtest du eine Antwort, trag deine E-Mail-Adresse ein.
 
@@ -8,6 +11,9 @@ Deine Bilanz auf Home zählt jetzt offene Strafen und deinen offenen Anteil an R
 
 🙋 *Zugesagt oder nicht?*
 Solange du nicht geantwortet hast, sehen „Bin dabei“ und „Kann nicht“ gleich aus. Farbe bekommt erst deine Antwort.
+
+📲 *Leichter starten*
+Die Einladung enthält jetzt den Link zum App Store. Und die „Ersten Schritte“ haken sich ab, sobald du sie antippst.
 
 🔧 *Viele Fehler behoben*
 - Kasse: keine doppelten Buchungen mehr, Rechnungsanteile gehen nicht mehr verloren
@@ -24,4 +30,4 @@ Einfach im App Store bzw. Play Store updaten. Prost! 🍺
 ---
 App Store / Play Store („Neuigkeiten in dieser Version“, max. 500 Zeichen):
 
-Neu: Feedback geben – Ideen und Fehler direkt aus der App schicken, auf Wunsch mit Antwort per E-Mail. Deine Bilanz auf Home zählt offene Strafen und Rechnungsanteile zusammen. Zusage-Knöpfe zeigen klar, ob du schon geantwortet hast. Viele Fehler behoben: keine doppelten Buchungen in der Kasse, Termine verlegen und Monatsserien stimmen, der Live-Timer passt auf kleine Handys, klare Hinweise ohne Netz.
+Neu: Admins sagen für andere zu oder ab – so müssen nicht alle die App haben. Einladungen enthalten den Link zum App Store. Feedback geben: Ideen und Fehler direkt aus der App schicken. Deine Bilanz zählt offene Strafen und Rechnungsanteile zusammen. Zusage-Knöpfe zeigen klar, ob du geantwortet hast. Viele Fehler behoben: keine doppelten Buchungen, Termine verlegen und Monatsserien stimmen, klare Hinweise ohne Netz.

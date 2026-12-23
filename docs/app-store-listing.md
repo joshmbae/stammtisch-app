@@ -31,7 +31,7 @@ Zeichenlimits sind geprüft. Die App-ID `6789122309` (ascAppId in `eas.json`) ex
 
 ## 1. Version 1.11.0 — Seite „Distribution → iOS-App → 1.11.0“
 
-„Neuigkeiten in dieser Version“: Text unten in `docs/release-notes-1.11.0.txt` (404 Zeichen).
+„Neuigkeiten in dieser Version“: Text unten in `docs/release-notes-1.11.0.txt` (419 Zeichen).
 
 ### Promotional Text (max. 170 Zeichen, jederzeit ohne Review änderbar)
 ```
@@ -44,7 +44,7 @@ Termine, Kasse, Spiele und Strichliste für eure feste Runde – mit Live-Modus 
 DeinStammtisch ist die App für eure feste Runde – ob Kartenabend, Vereinsstammtisch oder Freundeskreis mit eigenen Regeln. Alles, was ihr sonst in Chatgruppen und Zettelwirtschaft verliert, liegt hier an einem Ort.
 
 DER ABEND: VORHER, LIVE, DANACH
-Vorher sagt jeder mit einem Tipp zu oder ab, wer noch nicht geantwortet hat, bekommt eine Erinnerung aufs Handy. Zur Startzeit öffnet die App direkt den laufenden Abend: wer da ist, wer zu spät kam, euer Spiel und die Strichliste mit einem Tipp. Danach seht ihr den Abend in Zahlen.
+Vorher sagt jeder mit einem Tipp zu oder ab, wer noch nicht geantwortet hat, bekommt eine Erinnerung aufs Handy. Nicht alle haben die App? Admins sagen für andere zu oder ab. Zur Startzeit öffnet die App direkt den laufenden Abend: wer da ist, wer zu spät kam, euer Spiel und die Strichliste mit einem Tipp. Danach seht ihr den Abend in Zahlen.
 
 RÜCKBLICK ZUM TEILEN
 Nach dem Abend macht die App ein Bild mit eurem Foto vom Abend und den Siegern des Abends – fertig für die WhatsApp-Gruppe.
@@ -79,7 +79,7 @@ Im Funkloch zeigt die App den letzten Stand an.
 DATENSCHUTZ
 Keine Werbung, kein Tracking, keine Analyse-Dienste. Keine Registrierung mit E-Mail: Ihr legt einen Stammtisch mit Name und Passwort an, die anderen kommen mit dem Einladungscode dazu – auch wer das Passwort vergessen hat. Eigenes Profil und ganzer Stammtisch lassen sich jederzeit in der App löschen.
 ```
-(2523 Zeichen)
+(2585 Zeichen)
 
 ### Keywords (max. 100 Zeichen, ohne Leerzeichen nach Komma)
 ```
@@ -102,7 +102,7 @@ Leer lassen (optional).
 (Apple ergänzt das ©-Zeichen nicht selbst: Feld ohne „©“ ausfüllen oder „© 2026 Joshua Bär“ eintragen, beides ist üblich.)
 
 ### What's New in This Version
-Text unten in `docs/release-notes-1.11.0.txt` (404 Zeichen), siehe oben.
+Text unten in `docs/release-notes-1.11.0.txt` (419 Zeichen), siehe oben.
 
 ## 2. App-Informationen (links unter „Allgemein“)
 

@@ -11,9 +11,10 @@ import StammtischLogo from "../components/StammtischLogo";
 import { Button, Card, IconSquircle, Ton } from "../components/ui";
 
 const NEU: { emoji: string; ton: Ton; titel: string; text: string }[] = [
+  { emoji: SYMBOL.rollen, ton: "green", titel: "Auch ohne App dabei", text: "Admins sagen beim Termin für andere zu oder ab. So müssen nicht alle die App haben." },
   { emoji: SYMBOL.feedback, ton: "blue", titel: "Neu: Feedback geben", text: "Idee oder Fehler? Auf Home dein Profilbild antippen, schreiben, senden. Name und E-Mail nur, wenn du willst." },
   { emoji: SYMBOL.rechnung, ton: "mustard", titel: "Alles Offene in einer Summe", text: "Deine Bilanz auf Home zählt offene Strafen und deinen Anteil an Rechnungen zusammen." },
-  { emoji: SYMBOL.zusage, ton: "green", titel: "Zugesagt oder nicht?", text: "„Bin dabei“ und „Kann nicht“ sehen gleich aus, bis du geantwortet hast." },
+  { emoji: SYMBOL.zusage, ton: "neutral", titel: "Zugesagt oder nicht?", text: "„Bin dabei“ und „Kann nicht“ sehen gleich aus, bis du geantwortet hast." },
   { emoji: SYMBOL.neu, ton: "coral", titel: "Viele Fehler behoben", text: "Keine doppelten Buchungen in der Kasse, Termine verlegen klappt sauber, klare Hinweise ohne Netz." },
 ];
 

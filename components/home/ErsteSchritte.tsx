@@ -13,18 +13,57 @@ import { SYMBOL } from "../../constants/symbole";
 import { useStrafenAktiv } from "../../utils/strafenSchalter";
 import { Card, Emoji, IconSquircle, PressableScale, Ton } from "../ui";
 
-interface Zustand {
+interface ChecklistenStand {
   /** Von Hand ausgeblendet. */
   aus?: boolean;
+  /** Schritte, die schon angetippt wurden. */
+  angetippt?: string[];
 }
 
-async function schluessel(): Promise<string> {
-  return `st_erste_schritte_${await getStammtischId()}`;
+/**
+ * Was sich eine Checkliste auf diesem Gerät merkt. `stand` ist null, bis er
+ * geladen ist. `schluessel` baut den Speicherort aus der Stammtisch-Id.
+ */
+export function useChecklistenStand(schluessel: (stammtischId: string) => string, dep?: string) {
+  const [stand, setStand] = useState<ChecklistenStand | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let aktiv = true;
+      getStammtischId()
+        .then((id) => AsyncStorage.getItem(schluessel(id)))
+        // "aus" ohne JSON: so stand es bis 1.10 bei „Willkommen“.
+        .then((v) => { if (aktiv) setStand(v === "aus" ? { aus: true } : v ? JSON.parse(v) : {}); })
+        .catch(() => { if (aktiv) setStand({}); });
+      return () => { aktiv = false; };
+    }, [dep])
+  );
+
+  function merken(neu: ChecklistenStand) {
+    const s = { ...stand, ...neu };
+    setStand(s);
+    getStammtischId().then((id) => AsyncStorage.setItem(schluessel(id), JSON.stringify(s))).catch(() => {});
+  }
+
+  return {
+    stand,
+    ausblenden: () => merken({ aus: true }),
+    /** Antippen genügt: Der Schritt gilt als erledigt, egal was danach passiert. */
+    abhaken: (schritte: Schritt[]): Schritt[] => schritte.map((s) => ({
+      ...s,
+      erledigt: s.erledigt || !!stand?.angetippt?.includes(s.key),
+      los: () => {
+        if (!stand?.angetippt?.includes(s.key)) merken({ angetippt: [...(stand?.angetippt ?? []), s.key] });
+        s.los();
+      },
+    })),
+  };
 }
 
 /**
  * Checkliste für neue Stammtische auf Home, nur für Admins: vier Schritte
- * (Admin, Grunddaten, Runde einladen, erster Termin), die sich von selbst abhaken. Darunter
+ * (Admin, Grunddaten, Runde einladen, erster Termin). Abgehakt ist, was angetippt
+ * wurde oder ohnehin schon eingerichtet ist. Darunter
  * eine Zeile mit Hinweis, dass Satzung, Strafen und Spiele in den
  * Einstellungen liegen – kein Pflichtteil. Verschwindet, wenn die vier
  * erledigt sind, von Hand ausgeblendet wurde oder der Stammtisch schon
@@ -38,27 +77,10 @@ export function ErsteSchritte({ verordnung, members, termine, ich }: {
 }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const [zustand, setZustand] = useState<Zustand | null>(null);
+  const { stand, ausblenden, abhaken } = useChecklistenStand((id) => `st_erste_schritte_${id}`);
   const mitStrafen = useStrafenAktiv();
 
-  useFocusEffect(
-    useCallback(() => {
-      let aktiv = true;
-      schluessel()
-        .then((k) => AsyncStorage.getItem(k))
-        .then((v) => { if (aktiv) setZustand(v ? JSON.parse(v) : {}); })
-        .catch(() => { if (aktiv) setZustand({}); });
-      return () => { aktiv = false; };
-    }, [])
-  );
-
-  function merken(neu: Zustand) {
-    const z = { ...zustand, ...neu };
-    setZustand(z);
-    schluessel().then((k) => AsyncStorage.setItem(k, JSON.stringify(z))).catch(() => {});
-  }
-
-  if (!zustand || zustand.aus) return null;
+  if (!stand || stand.aus) return null;
   // Einrichten ist Sache der Admins: Die anderen sehen die Checkliste nicht.
   // Gibt es noch keinen Admin, sieht sie jede:r (sonst richtet es niemand ein).
   if (members.some((m) => m.istAdmin) && !ich?.istAdmin) return null;
@@ -67,7 +89,7 @@ export function ErsteSchritte({ verordnung, members, termine, ich }: {
   if (termine.filter((t) => t.datum < heute).length >= 3) return null;
 
   const name = verordnung?.name ?? "";
-  const schritte: Schritt[] = [
+  const schritte = abhaken([
     // Admin zuerst: Wer gründet, ist es meist schon – dann steht gleich ein Haken da.
     {
       key: "admin", emoji: SYMBOL.krone, ton: "mustard",
@@ -98,12 +120,12 @@ export function ErsteSchritte({ verordnung, members, termine, ich }: {
       erledigt: termine.length > 0,
       los: () => router.push("/kalender?neu=1"),
     },
-  ];
+  ]);
   const fertig = schritte.filter((s) => s.erledigt).length;
   if (fertig === schritte.length) return null;
 
   return (
-    <ChecklistenKarte titel="Erste Schritte" schritte={schritte} onAus={() => merken({ aus: true })}>
+    <ChecklistenKarte titel="Erste Schritte" schritte={schritte} onAus={ausblenden}>
       {/* Kein weiterer Pflichtteil: nur ein Hinweis, wo der Rest liegt. */}
       <PressableScale onPress={() => router.push("/einstellungen")} scaleTo={0.98} style={styles.weiteres} accessibilityRole="link" accessibilityLabel={`Alles Weitere wie ${mitStrafen ? "Satzung, Strafen, Spiele und Strichliste" : "Satzung, Spiele und Strichliste"} in den Einstellungen`}>
         <View style={styles.weiteresIcons}>
@@ -130,7 +152,7 @@ export interface Schritt {
 
 /**
  * Checkliste als Karte: Titel, „x von y erledigt“, Fortschrittsbalken, die
- * Schritte (erledigte abgehakt, offene antippbar) und optional ein Fuß.
+ * Schritte (erledigte abgehakt, aber weiter antippbar) und optional ein Fuß.
  * Gemeinsam für „Erste Schritte“ (Gründer) und „Willkommen“ (Beitretende).
  */
 export function ChecklistenKarte({ titel, schritte, onAus, children }: {
@@ -158,13 +180,13 @@ export function ChecklistenKarte({ titel, schritte, onAus, children }: {
       </View>
       {schritte.map((s, i) =>
         s.erledigt ? (
-          // Erledigt: kein Knopf mehr (ein deaktivierter wäre blass), nur Haken und durchgestrichener Titel.
-          <View key={s.key} style={[styles.zeile, i > 0 && styles.trenner]} accessible accessibilityLabel={`${s.titel}, erledigt`}>
+          // Durchgestrichen, aber weiter antippbar: Wer nur geschaut hat, kommt so wieder hin.
+          <PressableScale key={s.key} onPress={s.los} scaleTo={0.98} style={[styles.zeile, i > 0 && styles.trenner]} accessibilityRole="button" accessibilityLabel={`${s.titel}, erledigt`}>
             <View style={[styles.haken, { backgroundColor: c.success }]}>
               <Ionicons name="checkmark" size={18} color={c.onAccent} />
             </View>
             <Text style={[styles.schritt, styles.schrittErledigt, { flex: 1 }]} numberOfLines={1}>{s.titel}</Text>
-          </View>
+          </PressableScale>
         ) : (
           <PressableScale
             key={s.key}
